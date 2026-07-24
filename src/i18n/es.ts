@@ -1,0 +1,47 @@
+import type { RouteKey } from "@/src/domain/types";
+
+export const es = {
+  appName: "Cowboy Simulator",
+  nav: {
+    ranch: "Rancho",
+    cattle: "Ganado",
+    resources: "Recursos",
+    tasks: "Tareas",
+    workers: "Personal",
+    equipment: "Maquinaria",
+    finances: "Finanzas",
+    scenarios: "Escenarios",
+    settings: "Configuración",
+  } satisfies Record<RouteKey, string>,
+  status: {
+    queued: "En cola",
+    assigned: "Asignada",
+    in_progress: "En curso",
+    blocked: "Bloqueada",
+    completed: "Completada",
+    failed: "Fallida",
+    cancelled: "Cancelada",
+  },
+  mode: {
+    simulation: "Simulación",
+    real: "Datos reales",
+  },
+  common: {
+    cash: "Efectivo",
+    water: "Agua",
+    feed: "Forraje",
+    alerts: "Alertas",
+    cattle: "Cabezas",
+    diesel: "Diésel",
+    gasoline: "Gasolina",
+    day: "Día",
+    save: "Guardar",
+    cancel: "Cancelar",
+    confirm: "Confirmar",
+    inspect: "Inspeccionar",
+    assign: "Asignar",
+    buy: "Comprar",
+    sell: "Vender",
+    close: "Cerrar",
+  },
+} as const;
