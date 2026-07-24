@@ -32,6 +32,37 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
   ).toBeVisible();
 
   const sidebar = page.locator(".sidebar");
+  const clock = page.getByTestId("simulation-time");
+  const initialClock = await clock.innerText();
+  await page.getByRole("button", { name: "Velocidad 1×" }).click();
+  await expect(clock).not.toHaveText(initialClock, { timeout: 2_500 });
+  await page.getByRole("button", { name: "Pausar simulación" }).click();
+  const oneSpeedClock = await clock.innerText();
+  await page.getByRole("button", { name: "Velocidad 4×" }).click();
+  await expect(clock).not.toHaveText(oneSpeedClock, { timeout: 2_500 });
+  await page.getByRole("button", { name: "Pausar simulación" }).click();
+
+  const routeTour: Array<[string, string]> = [
+    ["Ganado", "Ganado"],
+    ["Recursos", "Recursos"],
+    ["Tareas", "Tareas"],
+    ["Personal", "Personal"],
+    ["Maquinaria", "Maquinaria"],
+    ["Finanzas", "Finanzas"],
+    ["Escenarios", "Primeros 30 días"],
+    ["Configuración", "Configuración"],
+  ];
+  for (const [destination, heading] of routeTour) {
+    await sidebar
+      .getByRole("button", {
+        name: new RegExp(`^${destination}(?:\\s|$)`),
+      })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: heading, exact: true }),
+    ).toBeVisible();
+  }
+
   await sidebar.getByRole("button", { name: /Tareas/ }).click();
   await page
     .getByLabel("Asignar Rellenar comedero norte", { exact: true })

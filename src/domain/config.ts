@@ -55,6 +55,20 @@ export const SIMULATION_CONFIG = {
     maintain_tractor: 240,
     sell_animal: 120,
   },
+  taskCosts: {
+    feed_corral: 0,
+    fill_trough: 0,
+    buy_feed: 0,
+    move_cattle: 0,
+    inspect_animal: 0,
+    vaccinate: 0,
+    medicate: 0,
+    attach_tag: 180,
+    pregnancy_check: 350,
+    repair_gate: 1_500,
+    maintain_tractor: 4_200,
+    sell_animal: 0,
+  },
 } as const;
 
 export const RESOURCE_LABELS: Record<ResourceType, string> = {

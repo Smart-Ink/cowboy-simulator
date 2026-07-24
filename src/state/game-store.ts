@@ -15,11 +15,14 @@ import {
   importSave,
   LocalRanchRepository,
 } from "@/src/data/local-repository";
+import { SupabaseRanchRepository } from "@/src/data/supabase-repository";
+import { supabaseConfigured } from "@/src/data/supabase-client";
 import {
   advanceSimulation,
   assignTask,
   buildStructure,
   buyResource,
+  configureSimulation,
   createTask,
   purchaseParcel,
   resetSimulation,
@@ -28,7 +31,14 @@ import {
   type CreateTaskInput,
 } from "@/src/simulation/engine";
 
-const repository = new LocalRanchRepository();
+const localRepository = new LocalRanchRepository();
+const supabaseRepository = new SupabaseRanchRepository();
+
+function activeRepository(state: GameState) {
+  return state.settings.persistenceMode === "supabase"
+    ? supabaseRepository
+    : localRepository;
+}
 
 interface GameStore {
   game: GameState;
@@ -71,6 +81,11 @@ interface GameStore {
   dismissOnboarding(): void;
   updateRanchName(name: string): void;
   updateCurrency(currency: string): void;
+  setPersistenceMode(mode: "local" | "supabase"): Promise<void>;
+  updateSimulationSettings(input: {
+    conceptionProbability: number;
+    ration: { corn: number; alfalfa: number; straw: number };
+  }): void;
   reset(): void;
   importJson(serialized: string): void;
   exportJson(): string;
@@ -83,7 +98,17 @@ function messageFor(error: unknown) {
 }
 
 function saveSoon(game: GameState) {
-  void repository.save(game);
+  void activeRepository(game)
+    .save(game)
+    .catch((error) => {
+      void localRepository.save(game);
+      useGameStore.setState({
+        toast: {
+          type: "error",
+          message: `No se pudo guardar en la nube; se conservó una copia local. ${messageFor(error)}`,
+        },
+      });
+    });
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -94,12 +119,31 @@ export const useGameStore = create<GameStore>((set, get) => ({
   toast: null,
 
   async hydrate() {
-    const saved = await repository.load();
-    set({ game: saved ?? createInitialGameState(), hydrated: true });
+    const local = await localRepository.load();
+    let game = local ?? createInitialGameState();
+    if (game.settings.persistenceMode === "supabase" && supabaseConfigured()) {
+      try {
+        game = (await supabaseRepository.load()) ?? game;
+      } catch {
+        game.settings.persistenceMode = "local";
+      }
+    }
+    set({ game, hydrated: true });
   },
 
   async persist() {
-    await repository.save(get().game);
+    const game = get().game;
+    try {
+      await activeRepository(game).save(game);
+    } catch (error) {
+      await localRepository.save(game);
+      set({
+        toast: {
+          type: "error",
+          message: `Falló el autoguardado en la nube; copia local protegida. ${messageFor(error)}`,
+        },
+      });
+    }
   },
 
   setRoute(route) {
@@ -210,6 +254,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       });
       return;
     }
+    const refillQuantity = Math.min(
+      160,
+      structure.capacity - structure.occupancy,
+    );
     get().addTask({
       type: "feed_corral",
       title: `Rellenar ${structure.name}`,
@@ -219,7 +267,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       sourceId: "structure-feed-warehouse",
       destinationId: structure.id,
       requiredEquipmentId: "equipment-tractor",
-      requiredResources: { corn: 56, alfalfa: 64, straw: 40 },
+      requiredResources: {
+        corn: refillQuantity * game.settings.ration.corn,
+        alfalfa: refillQuantity * game.settings.ration.alfalfa,
+        straw: refillQuantity * game.settings.ration.straw,
+      },
     });
   },
 
@@ -380,6 +432,75 @@ export const useGameStore = create<GameStore>((set, get) => ({
     game.ranch.currency = currency;
     set({ game });
     saveSoon(game);
+  },
+
+  async setPersistenceMode(mode) {
+    const current = structuredClone(get().game);
+    if (mode === "supabase" && !supabaseConfigured()) {
+      set({
+        toast: {
+          type: "error",
+          message:
+            "Configura las variables públicas de Supabase antes de activar la nube.",
+        },
+      });
+      return;
+    }
+    try {
+      current.settings.persistenceMode = mode;
+      if (mode === "supabase") {
+        const cloud = await supabaseRepository.load();
+        if (cloud) {
+          cloud.settings.persistenceMode = "supabase";
+          set({
+            game: cloud,
+            toast: {
+              type: "success",
+              message: "Partida cargada desde Supabase.",
+            },
+          });
+          await localRepository.save(cloud);
+          return;
+        }
+        await supabaseRepository.save(current);
+      } else {
+        await localRepository.save(current);
+      }
+      set({
+        game: current,
+        toast: {
+          type: "success",
+          message:
+            mode === "supabase"
+              ? "Persistencia en Supabase activada."
+              : "Persistencia local activada.",
+        },
+      });
+      await localRepository.save(current);
+    } catch (error) {
+      current.settings.persistenceMode = "local";
+      set({
+        game: current,
+        toast: { type: "error", message: messageFor(error) },
+      });
+      await localRepository.save(current);
+    }
+  },
+
+  updateSimulationSettings(input) {
+    try {
+      const game = configureSimulation(get().game, input);
+      set({
+        game,
+        toast: {
+          type: "success",
+          message: "Constantes de simulación actualizadas.",
+        },
+      });
+      saveSoon(game);
+    } catch (error) {
+      set({ toast: { type: "error", message: messageFor(error) } });
+    }
   },
 
   reset() {

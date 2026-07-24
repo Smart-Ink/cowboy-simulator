@@ -28,7 +28,7 @@
 - `npm run test:e2e`: Playwright smoke and responsive checks.
 - `npm run format`: Prettier write.
 - `npm run format:check`: Prettier check.
-- `npm run validate`: noninteractive format, lint, typecheck, test, and build gate.
+- `npm run validate`: noninteractive format, lint, typecheck, unit/integration, production build, and Playwright gate.
 
 ## Testing expectations
 

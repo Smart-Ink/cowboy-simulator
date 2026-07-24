@@ -50,6 +50,7 @@ import type {
   GameState,
   RouteKey,
   Selection,
+  Task,
   TaskStatus,
 } from "@/src/domain/types";
 import { sendMagicLink, supabaseConfigured } from "@/src/data/supabase-client";
@@ -250,11 +251,11 @@ function ForemanPanel({
       </div>
       {alerts.length ? (
         <div className="alert-list">
-          {alerts.map((alert) => (
+          {alerts.map((alert, index) => (
             <button
               type="button"
               className={`alert-item alert-item--${alert.severity}`}
-              key={alert.id}
+              key={`${alert.dataMode}-${alert.id}-${index}`}
               onClick={() => onNavigate(alert.route)}
             >
               <span className="alert-icon">
@@ -300,6 +301,7 @@ function Inspector({
     addMaintenanceTask,
     addMoveTask,
     addTask,
+    assign,
   } = useGameStore();
   const [confirmSale, setConfirmSale] = useState(false);
   const mode = game.settings.activeDataMode;
@@ -467,6 +469,23 @@ function Inspector({
               >
                 Medicar
               </button>
+              <button
+                type="button"
+                disabled={mode === "real" || animal.status !== "active"}
+                onClick={() =>
+                  addTask({
+                    type: "attach_tag",
+                    title: `Reponer arete de ${animal.name ?? animal.earTag}`,
+                    description:
+                      "Colocar un arete de reemplazo y actualizar el registro.",
+                    relatedEntityId: animal.id,
+                    relatedEntityKind: "animal",
+                    animalIds: [animal.id],
+                  })
+                }
+              >
+                Reponer arete
+              </button>
               {animal.sex === "female" && animal.stage === "vaca" ? (
                 <button
                   type="button"
@@ -599,6 +618,73 @@ function Inspector({
     );
   }
 
+  if (selection.kind === "corral") {
+    const corral = game.corrals.find(
+      (item) => item.id === selection.id && item.dataMode === mode,
+    );
+    if (!corral) return <MissingInspector close={close} />;
+    const herd = game.animals.filter(
+      (animal) =>
+        animal.dataMode === mode &&
+        animal.status === "active" &&
+        animal.corralId === corral.id,
+    );
+    const feeders = corral.feederStructureIds
+      .map((id) => game.structures.find((structure) => structure.id === id))
+      .filter((structure) => structure?.dataMode === mode);
+    const troughs = corral.troughStructureIds
+      .map((id) => game.structures.find((structure) => structure.id === id))
+      .filter((structure) => structure?.dataMode === mode);
+    const refillTarget = [...feeders, ...troughs].find(
+      (structure) => structure && structure.occupancy < structure.capacity,
+    );
+    return (
+      <aside className="inspector">
+        {close}
+        <div className="inspector-kicker">Instalación ganadera</div>
+        <h2>{corral.name}</h2>
+        <p className="inspector-subtitle">
+          {herd.length} de {corral.capacity} espacios ocupados
+        </p>
+        <StatusLine
+          label="Ocupación"
+          value={(herd.length / Math.max(1, corral.capacity)) * 100}
+        />
+        <dl className="detail-list">
+          <div>
+            <dt>Animales activos</dt>
+            <dd>{herd.length}</dd>
+          </div>
+          <div>
+            <dt>Comederos</dt>
+            <dd>{feeders.length}</dd>
+          </div>
+          <div>
+            <dt>Bebederos</dt>
+            <dd>{troughs.length}</dd>
+          </div>
+          <div>
+            <dt>Celdas</dt>
+            <dd>{corral.cells.length}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          className="button button--primary full"
+          disabled={!refillTarget || mode === "real"}
+          onClick={() => refillTarget && addRefillTask(refillTarget.id)}
+          title={
+            !refillTarget
+              ? "Los comederos y bebederos ya están a capacidad."
+              : undefined
+          }
+        >
+          <Plus /> Atender siguiente relleno
+        </button>
+      </aside>
+    );
+  }
+
   if (selection.kind === "gate") {
     const gate = game.gates.find(
       (item) => item.id === selection.id && item.dataMode === mode,
@@ -621,6 +707,23 @@ function Inspector({
           disabled={gate.condition < 25}
         >
           {gate.isOpen ? "Cerrar puerta" : "Abrir puerta"}
+        </button>
+        <button
+          type="button"
+          className="button button--secondary full"
+          disabled={mode === "real" || gate.condition >= 100}
+          onClick={() =>
+            addTask({
+              type: "repair_gate",
+              title: `Reparar ${gate.name}`,
+              description: "Ajustar bisagras, cierre y condición general.",
+              relatedEntityId: gate.id,
+              relatedEntityKind: "gate",
+              requiredResources: { diesel: 2 },
+            })
+          }
+        >
+          <Wrench /> Programar reparación
         </button>
       </aside>
     );
@@ -715,6 +818,13 @@ function Inspector({
         >
           <Wrench /> Programar mantenimiento
         </button>
+        <History
+          items={equipment.maintenanceHistory.map((item) => ({
+            title: item.label,
+            detail: item.detail,
+            at: item.at,
+          }))}
+        />
       </aside>
     );
   }
@@ -753,6 +863,35 @@ function Inspector({
             <dd>{worker.taskHistory.length}</dd>
           </div>
         </dl>
+        <label>
+          Asignar una tarea disponible
+          <select
+            value=""
+            disabled={!worker.available || mode === "real"}
+            onChange={(event) =>
+              event.target.value && assign(event.target.value, worker.id)
+            }
+          >
+            <option value="">Seleccionar tarea…</option>
+            {recordsForMode(game.tasks, mode)
+              .filter((task) => ["queued", "blocked"].includes(task.status))
+              .map((task) => (
+                <option key={task.id} value={task.id}>
+                  {task.title}
+                </option>
+              ))}
+          </select>
+        </label>
+        <History
+          items={worker.taskHistory
+            .map((taskId) => game.tasks.find((task) => task.id === taskId))
+            .filter((task): task is Task => Boolean(task))
+            .map((task) => ({
+              title: task.title,
+              detail: task.result ?? "Tarea completada.",
+              at: task.completedAt ?? task.updatedAt,
+            }))}
+        />
       </aside>
     );
   }
@@ -864,9 +1003,7 @@ function RanchView({
   return (
     <>
       <SectionHeading
-        eyebrow="Centro de operaciones"
-        title="Pulso del rancho"
-        description="Supervisa el terreno, toma decisiones y mantén el hato en movimiento."
+        {...es.views.ranch}
         actions={
           <>
             <button
@@ -1063,21 +1200,46 @@ function RanchView({
                   {gate.name}
                 </button>
               ))}
-              {recordsForMode(game.structures, mode)
-                .filter((structure) =>
-                  ["feeder", "trough"].includes(structure.type),
-                )
-                .map((structure) => (
-                  <button
-                    type="button"
-                    key={structure.id}
-                    onClick={() =>
-                      onSelect({ kind: "structure", id: structure.id })
-                    }
-                  >
-                    {structure.name}
-                  </button>
-                ))}
+              {recordsForMode(game.corrals, mode).map((corral) => (
+                <button
+                  type="button"
+                  key={corral.id}
+                  onClick={() => onSelect({ kind: "corral", id: corral.id })}
+                >
+                  {corral.name}
+                </button>
+              ))}
+              {recordsForMode(game.structures, mode).map((structure) => (
+                <button
+                  type="button"
+                  key={structure.id}
+                  onClick={() =>
+                    onSelect({ kind: "structure", id: structure.id })
+                  }
+                >
+                  {structure.name}
+                </button>
+              ))}
+              {recordsForMode(game.workers, mode).map((worker) => (
+                <button
+                  type="button"
+                  key={worker.id}
+                  onClick={() => onSelect({ kind: "worker", id: worker.id })}
+                >
+                  {worker.name}
+                </button>
+              ))}
+              {recordsForMode(game.equipment, mode).map((equipment) => (
+                <button
+                  type="button"
+                  key={equipment.id}
+                  onClick={() =>
+                    onSelect({ kind: "equipment", id: equipment.id })
+                  }
+                >
+                  {equipment.name}
+                </button>
+              ))}
               {recordsForMode(game.parcels, mode)
                 .filter(
                   (parcel) =>
@@ -1128,27 +1290,42 @@ function CattleView({
   const [stage, setStage] = useState("all");
   const [sex, setSex] = useState("all");
   const [corral, setCorral] = useState("all");
+  const [health, setHealth] = useState("all");
+  const [reproduction, setReproduction] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
   const [saleOnly, setSaleOnly] = useState(false);
   const { sell } = useGameStore();
   const mode = game.settings.activeDataMode;
-  const animals = recordsForMode(game.animals, mode).filter((animal) => {
-    const query = search.trim().toLowerCase();
-    return (
-      (!query ||
-        animal.earTag.toLowerCase().includes(query) ||
-        animal.name?.toLowerCase().includes(query)) &&
-      (stage === "all" || animal.stage === stage) &&
-      (sex === "all" || animal.sex === sex) &&
-      (corral === "all" || animal.corralId === corral) &&
-      (!saleOnly || isSaleReady(animal))
-    );
-  });
+  const animals = recordsForMode(game.animals, mode)
+    .filter((animal) => {
+      const query = search.trim().toLowerCase();
+      return (
+        (!query ||
+          animal.earTag.toLowerCase().includes(query) ||
+          animal.name?.toLowerCase().includes(query)) &&
+        (stage === "all" || animal.stage === stage) &&
+        (sex === "all" || animal.sex === sex) &&
+        (corral === "all" || animal.corralId === corral) &&
+        (health === "all" ||
+          (health === "healthy" ? animal.health >= 70 : animal.health < 70)) &&
+        (reproduction === "all" || animal.reproductiveState === reproduction) &&
+        (!saleOnly || isSaleReady(animal))
+      );
+    })
+    .sort((left, right) => {
+      if (sortBy === "weight_desc") return right.weightKg - left.weightKg;
+      if (sortBy === "health_asc") return left.health - right.health;
+      if (sortBy === "value_desc")
+        return right.estimatedSaleValue - left.estimatedSaleValue;
+      return (left.name ?? left.earTag).localeCompare(
+        right.name ?? right.earTag,
+        "es",
+      );
+    });
   return (
     <>
       <SectionHeading
-        eyebrow="Hato individual"
-        title="Ganado"
-        description="Busca, filtra y actúa sobre cada animal sin perder su historia."
+        {...es.views.cattle}
         actions={
           <span className="result-count">{animals.length} registros</span>
         }
@@ -1194,6 +1371,36 @@ function CattleView({
               {item.name}
             </option>
           ))}
+        </select>
+        <select
+          value={health}
+          onChange={(event) => setHealth(event.target.value)}
+          aria-label="Filtrar por salud"
+        >
+          <option value="all">Toda salud</option>
+          <option value="healthy">Salud ≥ 70</option>
+          <option value="risk">Salud en riesgo</option>
+        </select>
+        <select
+          value={reproduction}
+          onChange={(event) => setReproduction(event.target.value)}
+          aria-label="Filtrar por estado reproductivo"
+        >
+          <option value="all">Toda reproducción</option>
+          <option value="none">Sin estado</option>
+          <option value="open">Abierta</option>
+          <option value="pregnant">Preñada</option>
+          <option value="postpartum">Posparto</option>
+        </select>
+        <select
+          value={sortBy}
+          onChange={(event) => setSortBy(event.target.value)}
+          aria-label="Ordenar ganado"
+        >
+          <option value="name">Ordenar por nombre</option>
+          <option value="weight_desc">Mayor peso</option>
+          <option value="health_asc">Menor salud</option>
+          <option value="value_desc">Mayor valor</option>
         </select>
         <label className="checkbox-chip">
           <input
@@ -1323,11 +1530,7 @@ function ResourcesView({ game }: { game: GameState }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   return (
     <>
-      <SectionHeading
-        eyebrow="Inventario y autonomía"
-        title="Recursos"
-        description="Compra, proyecta y revisa cada movimiento del inventario."
-      />
+      <SectionHeading {...es.views.resources} />
       {resources.length ? (
         <div className="resource-grid">
           {resources.map((resource) => {
@@ -1486,12 +1689,22 @@ function TasksView({ game }: { game: GameState }) {
       relatedEntityKind: "gate",
       requiredResources: { diesel: 2 },
     });
+  const createFeedPurchase = () =>
+    addTask({
+      type: "buy_feed",
+      title: "Comprar lote de forraje",
+      description:
+        "Recibir 200 kg de maíz, 250 kg de alfalfa y 150 kg de paja.",
+      priority: 3,
+      relatedEntityId: "structure-feed-warehouse",
+      relatedEntityKind: "structure",
+      requiredResources: { corn: 200, alfalfa: 250, straw: 150 },
+      requiredEquipmentId: "equipment-pickup",
+    });
   return (
     <>
       <SectionHeading
-        eyebrow="Cola operativa"
-        title="Tareas"
-        description="Asigna responsables, resuelve bloqueos y revisa resultados."
+        {...es.views.tasks}
         actions={
           <>
             <button
@@ -1509,6 +1722,14 @@ function TasksView({ game }: { game: GameState }) {
               onClick={createRepair}
             >
               <Wrench /> Reparar puerta
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              disabled={mode === "real"}
+              onClick={createFeedPurchase}
+            >
+              <ShoppingCart /> Programar forraje
             </button>
           </>
         }
@@ -1580,6 +1801,14 @@ function TasksView({ game }: { game: GameState }) {
                                 )?.name ?? "Sin responsable")
                               : "Sin asignar"}
                           </span>
+                          {task.cost > 0 ? (
+                            <small>
+                              {formatCurrency(
+                                task.cost,
+                                game.settings.currency,
+                              )}
+                            </small>
+                          ) : null}
                           {["queued", "blocked"].includes(task.status) ? (
                             <select
                               aria-label={`Asignar ${task.title}`}
@@ -1633,11 +1862,7 @@ function WorkersView({
   const workers = recordsForMode(game.workers, mode);
   return (
     <>
-      <SectionHeading
-        eyebrow="Equipo humano"
-        title="Personal"
-        description="Revisa disponibilidad, energía, experiencia, salarios y habilidades."
-      />
+      <SectionHeading {...es.views.workers} />
       {workers.length ? (
         <div className="people-grid">
           {workers.map((worker) => (
@@ -1718,11 +1943,7 @@ function EquipmentView({
   const { addMaintenanceTask } = useGameStore();
   return (
     <>
-      <SectionHeading
-        eyebrow="Flota operativa"
-        title="Maquinaria"
-        description="Controla combustible, condición, horas y servicios preventivos."
-      />
+      <SectionHeading {...es.views.equipment} />
       {equipment.length ? (
         <div className="equipment-grid">
           {equipment.map((item) => {
@@ -1824,6 +2045,10 @@ function FinancesView({ game }: { game: GameState }) {
     (total, animal) => total + animal.estimatedSaleValue,
     0,
   );
+  const averageAnimalCost = animals.length
+    ? animals.reduce((total, animal) => total + animal.accumulatedCost, 0) /
+      animals.length
+    : 0;
   const landValue = recordsForMode(game.parcels, mode)
     .filter((parcel) => parcel.owned)
     .reduce((total, parcel) => total + parcel.price, 0);
@@ -1843,11 +2068,7 @@ function FinancesView({ game }: { game: GameState }) {
     );
   return (
     <>
-      <SectionHeading
-        eyebrow="Flujo y patrimonio"
-        title="Finanzas"
-        description="Sigue el efectivo, el margen, el valor del hato y cada movimiento."
-      />
+      <SectionHeading {...es.views.finances} />
       <div className="finance-kpis">
         <article>
           <small>Efectivo disponible</small>
@@ -1889,6 +2110,13 @@ function FinancesView({ game }: { game: GameState }) {
               : "$0"}{" "}
             por animal
           </span>
+        </article>
+        <article>
+          <small>Costo promedio por animal</small>
+          <strong>
+            {formatCurrency(averageAnimalCost, game.settings.currency)}
+          </strong>
+          <span>Costos acumulados del hato activo</span>
         </article>
         <article>
           <small>Patrimonio estimado</small>
@@ -2011,25 +2239,33 @@ function FinancesView({ game }: { game: GameState }) {
 }
 
 function ScenarioView({ game }: { game: GameState }) {
-  const { reset } = useGameStore();
+  const { reset, setRoute } = useGameStore();
   const progress = (game.scenario.daysCompleted / 30) * 100;
   return (
     <>
       <SectionHeading
-        eyebrow="Sandbox guiado"
-        title="Primeros 30 días"
-        description="Una ruta operativa que enseña el rancho sin limitar el juego abierto."
+        {...es.views.scenarios}
         actions={
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() =>
-              window.confirm("¿Reiniciar el escenario y toda la simulación?") &&
-              reset()
-            }
-          >
-            <RotateCcw /> Reiniciar escenario
-          </button>
+          <>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => setRoute("ranch")}
+            >
+              <Play /> Continuar operación
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() =>
+                window.confirm(
+                  "¿Reiniciar el escenario y toda la simulación?",
+                ) && reset()
+              }
+            >
+              <RotateCcw /> Reiniciar escenario
+            </button>
+          </>
         }
       />
       <div className={`scenario-hero scenario-hero--${game.scenario.status}`}>
@@ -2109,6 +2345,8 @@ function SettingsView({ game }: { game: GameState }) {
     setDataMode,
     updateRanchName,
     updateCurrency,
+    setPersistenceMode,
+    updateSimulationSettings,
     reset,
     importJson,
     exportJson,
@@ -2117,6 +2355,14 @@ function SettingsView({ game }: { game: GameState }) {
   const [email, setEmail] = useState("");
   const [cloudMessage, setCloudMessage] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [conceptionPercent, setConceptionPercent] = useState(
+    game.settings.conceptionProbability * 100,
+  );
+  const [rationPercent, setRationPercent] = useState({
+    corn: game.settings.ration.corn * 100,
+    alfalfa: game.settings.ration.alfalfa * 100,
+    straw: game.settings.ration.straw * 100,
+  });
 
   const downloadSave = () => {
     const blob = new Blob([exportJson()], { type: "application/json" });
@@ -2144,13 +2390,20 @@ function SettingsView({ game }: { game: GameState }) {
       );
     }
   };
+  const submitSimulationSettings = (event: FormEvent) => {
+    event.preventDefault();
+    updateSimulationSettings({
+      conceptionProbability: conceptionPercent / 100,
+      ration: {
+        corn: rationPercent.corn / 100,
+        alfalfa: rationPercent.alfalfa / 100,
+        straw: rationPercent.straw / 100,
+      },
+    });
+  };
   return (
     <>
-      <SectionHeading
-        eyebrow="Preferencias y seguridad"
-        title="Configuración"
-        description="Controla el modo de datos, la persistencia y los parámetros seguros."
-      />
+      <SectionHeading {...es.views.settings} />
       <div className="settings-grid">
         <section className="settings-card">
           <header>
@@ -2248,7 +2501,11 @@ function SettingsView({ game }: { game: GameState }) {
           <dl className="detail-list compact">
             <div>
               <dt>Persistencia</dt>
-              <dd>Almacenamiento local</dd>
+              <dd>
+                {game.settings.persistenceMode === "supabase"
+                  ? "Supabase"
+                  : "Almacenamiento local"}
+              </dd>
             </div>
             <div>
               <dt>Versión de esquema</dt>
@@ -2300,6 +2557,27 @@ function SettingsView({ game }: { game: GameState }) {
             </button>
           </form>
           {cloudMessage ? <p className="form-message">{cloudMessage}</p> : null}
+          <div className="stack-actions">
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={
+                !supabaseConfigured() ||
+                game.settings.persistenceMode === "supabase"
+              }
+              onClick={() => void setPersistenceMode("supabase")}
+            >
+              <Cloud /> Usar Supabase
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              disabled={game.settings.persistenceMode === "local"}
+              onClick={() => void setPersistenceMode("local")}
+            >
+              Usar almacenamiento local
+            </button>
+          </div>
         </section>
         <section className="settings-card full-width">
           <header>
@@ -2311,30 +2589,58 @@ function SettingsView({ game }: { game: GameState }) {
               </p>
             </div>
           </header>
+          <form className="constant-editor" onSubmit={submitSimulationSettings}>
+            <label>
+              Concepción diaria (%)
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={conceptionPercent}
+                onChange={(event) =>
+                  setConceptionPercent(Number(event.target.value))
+                }
+                disabled={game.settings.activeDataMode === "real"}
+              />
+            </label>
+            {(
+              [
+                ["corn", "Ración maíz (%)"],
+                ["alfalfa", "Ración alfalfa (%)"],
+                ["straw", "Ración paja (%)"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={rationPercent[key]}
+                  onChange={(event) =>
+                    setRationPercent((current) => ({
+                      ...current,
+                      [key]: Number(event.target.value),
+                    }))
+                  }
+                  disabled={game.settings.activeDataMode === "real"}
+                />
+              </label>
+            ))}
+            <button
+              type="submit"
+              className="button button--primary"
+              disabled={game.settings.activeDataMode === "real"}
+            >
+              Guardar balance
+            </button>
+          </form>
           <div className="constant-grid">
-            <div>
-              <small>Concepción diaria</small>
-              <strong>
-                {formatNumber(game.settings.conceptionProbability * 100, 1)}%
-              </strong>
-            </div>
             <div>
               <small>Gestación</small>
               <strong>{SIMULATION_CONFIG.gestationDays} días</strong>
-            </div>
-            <div>
-              <small>Ración maíz</small>
-              <strong>{formatNumber(game.settings.ration.corn * 100)}%</strong>
-            </div>
-            <div>
-              <small>Ración alfalfa</small>
-              <strong>
-                {formatNumber(game.settings.ration.alfalfa * 100)}%
-              </strong>
-            </div>
-            <div>
-              <small>Ración paja</small>
-              <strong>{formatNumber(game.settings.ration.straw * 100)}%</strong>
             </div>
             <div>
               <small>1×</small>
@@ -2418,33 +2724,6 @@ function RealEmpty({ entity }: { entity: string }) {
 }
 
 function Onboarding({ onDismiss }: { onDismiss(): void }) {
-  const steps = [
-    [
-      "01",
-      "Controla el tiempo",
-      "Pausa o acelera a 1×, 4× y 12× desde la barra superior.",
-    ],
-    [
-      "02",
-      "Selecciona una entidad",
-      "Toca el mapa o usa las listas accesibles para abrir el inspector.",
-    ],
-    [
-      "03",
-      "Asigna una tarea",
-      "Elige una persona disponible y deja que el tiempo complete el trabajo.",
-    ],
-    [
-      "04",
-      "Vigila recursos",
-      "El capataz ordena alertas de agua, alimento, salud y equipo.",
-    ],
-    [
-      "05",
-      "Vende o expande",
-      "Convierte buenas decisiones en efectivo, tierra e infraestructura.",
-    ],
-  ];
   return (
     <div className="onboarding-backdrop">
       <section
@@ -2461,14 +2740,11 @@ function Onboarding({ onDismiss }: { onDismiss(): void }) {
         >
           <X />
         </button>
-        <span className="eyebrow">Bienvenido al turno</span>
-        <h1 id="onboarding-title">Tu rancho ya está en marcha</h1>
-        <p>
-          Aprende el circuito operativo en cinco movimientos. Podrás seguir
-          jugando sin límites después del día 30.
-        </p>
+        <span className="eyebrow">{es.onboarding.eyebrow}</span>
+        <h1 id="onboarding-title">{es.onboarding.title}</h1>
+        <p>{es.onboarding.introduction}</p>
         <div className="onboarding-steps">
-          {steps.map(([number, title, detail]) => (
+          {es.onboarding.steps.map(([number, title, detail]) => (
             <article key={number}>
               <span>{number}</span>
               <div>
@@ -2483,7 +2759,7 @@ function Onboarding({ onDismiss }: { onDismiss(): void }) {
           className="button button--primary onboarding-start"
           onClick={onDismiss}
         >
-          Entrar a Rancho La Frontera
+          {es.onboarding.start}
         </button>
       </section>
     </div>
@@ -2515,12 +2791,22 @@ export default function GameApp() {
 
   useEffect(() => {
     if (game.clock.speed === 0 || mode === "real") return;
-    const timer = window.setInterval(() => {
-      useGameStore
-        .getState()
-        .advance(10 * useGameStore.getState().game.clock.speed);
-    }, 1_000);
-    return () => window.clearInterval(timer);
+    let accumulatedMinutes = 0;
+    let previousTime = performance.now();
+    let frameId = 0;
+    const tick = (currentTime: number) => {
+      const elapsedSeconds = (currentTime - previousTime) / 1_000;
+      previousTime = currentTime;
+      accumulatedMinutes += elapsedSeconds * 10 * game.clock.speed;
+      const minutesToAdvance = Math.floor(accumulatedMinutes / 10) * 10;
+      if (minutesToAdvance > 0) {
+        accumulatedMinutes -= minutesToAdvance;
+        useGameStore.getState().advance(minutesToAdvance);
+      }
+      frameId = window.requestAnimationFrame(tick);
+    };
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
   }, [game.clock.speed, mode]);
 
   useEffect(() => {
@@ -2621,7 +2907,19 @@ export default function GameApp() {
       content = <FinancesView game={game} />;
       break;
     case "scenarios":
-      content = <ScenarioView game={game} />;
+      content =
+        mode === "simulation" ? (
+          <ScenarioView game={game} />
+        ) : (
+          <>
+            <SectionHeading
+              eyebrow={es.views.scenarios.eyebrow}
+              title={es.views.scenarios.title}
+              description="Los escenarios automáticos se mantienen separados de los registros reales."
+            />
+            <RealEmpty entity="escenarios automáticos" />
+          </>
+        );
       break;
     case "settings":
       content = <SettingsView game={game} />;
@@ -2638,7 +2936,7 @@ export default function GameApp() {
             <strong>{game.settings.ranchName}</strong>
           </span>
         </div>
-        <div className="clock-block">
+        <div className="clock-block" data-testid="simulation-time">
           <span>
             <small>Día {game.clock.day}</small>
             <strong>

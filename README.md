@@ -27,6 +27,9 @@ npm run build
 npm run start
 ```
 
+The production preview runs the compiled Cloudflare Worker and its static asset
+bundle at `http://localhost:3000`.
+
 ## Gameplay
 
 The operating loop is:
@@ -49,7 +52,7 @@ Every ranch-owned domain record carries `dataMode: "simulation" | "real"`.
 - Queries and commands require an explicit mode.
 - Reset, time advancement, task completion, and animal sales are covered by automated isolation tests proving they do not mutate real-mode records.
 
-The settings screen makes the active mode persistent and obvious. Imported local saves are validated with Zod before they replace the active state.
+The settings screen makes the active mode persistent and obvious. Imported local saves are deeply validated with strict Zod schemas—including nested entities, metrics, histories, and settings—before they replace the active state.
 
 ## Supabase setup
 
@@ -71,6 +74,7 @@ The local game remains fully usable if these steps are skipped.
    ```
 
 5. Enable email authentication in Supabase. The settings screen then exposes a magic-link sign-in form.
+6. Follow the magic link, return to **Configuración**, and choose **Usar Supabase**. The app finds or creates the authenticated owner’s mode-specific ranch and saves the validated session snapshot under owner-only RLS. **Usar almacenamiento local** switches back without deleting either copy.
 
 The migration creates relational tables for ranches, parcels, corrals, gates, structures, animals, resources, workers, equipment, tasks, financial transactions, alerts, simulation state, and scenario progress. It adds indexes, foreign keys, timestamps, strict `data_mode` values, and row-level-security policies that restrict authenticated users to ranches they own.
 

@@ -2089,6 +2089,22 @@ svg {
   grid-column: 1 / -1;
 }
 
+.constant-editor {
+  align-items: end;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  margin-bottom: 12px;
+}
+
+.constant-editor label {
+  color: var(--charcoal-500);
+  display: grid;
+  font-size: 9px;
+  font-weight: 700;
+  gap: 5px;
+}
+
 .constant-grid {
   display: grid;
   gap: 8px;
@@ -2344,6 +2360,14 @@ svg {
 
   .constant-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .constant-editor {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .constant-editor .button {
+    width: 100%;
   }
 }
 
@@ -2716,6 +2740,10 @@ svg {
 
   .constant-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .constant-editor {
+    grid-template-columns: 1fr;
   }
 
   .danger-zone {

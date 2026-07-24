@@ -21,7 +21,19 @@ const round = (value: number, digits = 2) => Number(value.toFixed(digits));
 const at = (state: GameState) => state.clock.currentTime;
 
 function id(prefix: string, state: GameState) {
-  return `${prefix}-${state.clock.elapsedMinutes}-${state.clock.seed}`;
+  const sequence =
+    state.animals.length +
+    state.resources.length +
+    state.workers.length +
+    state.equipment.length +
+    state.structures.length +
+    state.corrals.length +
+    state.gates.length +
+    state.parcels.length +
+    state.tasks.length +
+    state.transactions.length +
+    state.alerts.length;
+  return `${prefix}-${state.clock.elapsedMinutes}-${state.clock.seed}-${sequence}`;
 }
 
 function assertSimulationMode(mode: DataMode) {
@@ -29,6 +41,12 @@ function assertSimulationMode(mode: DataMode) {
     throw new Error(
       "Los sistemas automáticos están desactivados en datos reales.",
     );
+  }
+}
+
+function assertRanchMode(state: GameState, mode: DataMode) {
+  if (state.ranch.dataMode !== mode) {
+    throw new Error("El rancho no pertenece al modo de datos activo.");
   }
 }
 
@@ -102,6 +120,40 @@ function addAlert(
     status: "active",
     ...input,
   });
+}
+
+function syncAlert(
+  state: GameState,
+  mode: DataMode,
+  active: boolean,
+  input: Omit<
+    Alert,
+    "id" | "ranchId" | "dataMode" | "createdAt" | "updatedAt" | "status"
+  >,
+) {
+  const existing = state.alerts.find(
+    (alert) =>
+      alert.dataMode === mode &&
+      alert.title === input.title &&
+      alert.sourceId === input.sourceId,
+  );
+  if (!active) {
+    if (existing?.status === "active") {
+      existing.status = "resolved";
+      existing.updatedAt = at(state);
+    }
+    return;
+  }
+  if (existing) {
+    existing.severity = input.severity;
+    existing.message = input.message;
+    existing.recommendedAction = input.recommendedAction;
+    existing.route = input.route;
+    existing.status = "active";
+    existing.updatedAt = at(state);
+    return;
+  }
+  addAlert(state, mode, input);
 }
 
 function getResource(state: GameState, mode: DataMode, type: ResourceType) {
@@ -190,7 +242,7 @@ function consumeAtSixHourBoundary(state: GameState, events: string[]) {
     }
 
     if (feedRatio < 1) {
-      addAlert(state, mode, {
+      syncAlert(state, mode, true, {
         severity: feedRatio < 0.25 ? "critical" : "high",
         title: `Falta alimento en ${corral.name}`,
         message: "El ganado no recibió la ración completa en este periodo.",
@@ -198,14 +250,32 @@ function consumeAtSixHourBoundary(state: GameState, events: string[]) {
         recommendedAction: "Asignar una tarea de relleno del comedero.",
         route: "tasks",
       });
+    } else {
+      syncAlert(state, mode, false, {
+        severity: "high",
+        title: `Falta alimento en ${corral.name}`,
+        message: "El ganado recibió la ración completa en este periodo.",
+        sourceId: corral.id,
+        recommendedAction: "Mantener el comedero abastecido.",
+        route: "tasks",
+      });
     }
     if (waterRatio < 1) {
-      addAlert(state, mode, {
+      syncAlert(state, mode, true, {
         severity: waterRatio < 0.25 ? "critical" : "high",
         title: `Falta agua en ${corral.name}`,
         message: "El ganado no recibió toda el agua requerida.",
         sourceId: corral.id,
         recommendedAction: "Rellenar el bebedero de inmediato.",
+        route: "tasks",
+      });
+    } else {
+      syncAlert(state, mode, false, {
+        severity: "high",
+        title: `Falta agua en ${corral.name}`,
+        message: "El ganado recibió toda el agua requerida.",
+        sourceId: corral.id,
+        recommendedAction: "Mantener el bebedero abastecido.",
         route: "tasks",
       });
     }
@@ -371,9 +441,177 @@ function runDailySystems(state: GameState, events: string[]) {
   for (const worker of state.workers.filter((item) => item.dataMode === mode)) {
     worker.energy = clamp(worker.energy + (worker.available ? 12 : 4));
   }
+  generateOperationalAlerts(state);
   state.clock.seed = random.seed();
   updateScenario(state);
   events.push("Sistemas diarios, nómina y valuación procesados.");
+}
+
+function generateOperationalAlerts(state: GameState) {
+  const mode: DataMode = "simulation";
+  for (const resource of state.resources.filter(
+    (item) => item.dataMode === mode,
+  )) {
+    const daysRemaining =
+      resource.estimatedDailyConsumption > 0
+        ? resource.stock / resource.estimatedDailyConsumption
+        : Infinity;
+    const lowStock = resource.stock <= resource.reorderPoint;
+    syncAlert(state, mode, lowStock, {
+      severity:
+        resource.type === "water" && resource.stock <= resource.reorderPoint / 2
+          ? "critical"
+          : "high",
+      title: `Inventario bajo: ${resource.name}`,
+      message: `${round(resource.stock, 1)} ${resource.unit} disponibles; punto de reorden ${round(resource.reorderPoint, 1)}.`,
+      sourceId: resource.id,
+      recommendedAction: "Programar una compra antes de agotar el inventario.",
+      route: "resources",
+    });
+    syncAlert(state, mode, daysRemaining <= 3, {
+      severity: daysRemaining <= 1 ? "critical" : "high",
+      title: `Poca autonomía: ${resource.name}`,
+      message: `Quedan aproximadamente ${round(daysRemaining, 1)} días al consumo actual.`,
+      sourceId: resource.id,
+      recommendedAction: "Comprar inventario y revisar el ritmo de consumo.",
+      route: "resources",
+    });
+  }
+
+  for (const structure of state.structures.filter(
+    (item) => item.dataMode === mode,
+  )) {
+    const refillable =
+      structure.type === "feeder" || structure.type === "trough";
+    syncAlert(state, mode, refillable && structure.occupancy <= 0, {
+      severity: structure.type === "trough" ? "critical" : "high",
+      title: `${structure.type === "trough" ? "Bebedero" : "Comedero"} vacío: ${structure.name}`,
+      message: "La instalación no tiene inventario disponible.",
+      sourceId: structure.id,
+      recommendedAction: "Crear y asignar una tarea de relleno.",
+      route: "tasks",
+    });
+    const damaged =
+      structure.condition < 45 || structure.maintenanceState === "damaged";
+    syncAlert(state, mode, damaged, {
+      severity: structure.condition < 25 ? "critical" : "high",
+      title: `Estructura dañada: ${structure.name}`,
+      message: `Condición actual ${round(structure.condition)}%.`,
+      sourceId: structure.id,
+      recommendedAction: "Programar reparación antes de operar la instalación.",
+      route: "ranch",
+    });
+  }
+
+  for (const animal of activeAnimals(state, mode)) {
+    const atRisk =
+      animal.health < 65 ||
+      animal.hunger > 65 ||
+      animal.thirst > 65 ||
+      animal.stress > 70;
+    const riskDetails = [
+      animal.health < 65 ? `salud ${round(animal.health)}%` : null,
+      animal.hunger > 65 ? `hambre ${round(animal.hunger)}%` : null,
+      animal.thirst > 65 ? `sed ${round(animal.thirst)}%` : null,
+      animal.stress > 70 ? `estrés ${round(animal.stress)}%` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    syncAlert(state, mode, atRisk, {
+      severity: animal.health < 40 || animal.thirst > 85 ? "critical" : "high",
+      title: `Riesgo animal: ${animal.name ?? animal.earTag}`,
+      message: atRisk
+        ? `Indicadores fuera de rango: ${riskDetails}.`
+        : "Indicadores nuevamente dentro de rango.",
+      sourceId: animal.id,
+      recommendedAction:
+        "Inspeccionar, alimentar, hidratar o tratar al animal.",
+      route: "cattle",
+    });
+  }
+
+  for (const worker of state.workers.filter((item) => item.dataMode === mode)) {
+    syncAlert(state, mode, worker.energy < 25, {
+      severity: worker.energy < 12 ? "high" : "medium",
+      title: `Energía baja: ${worker.name}`,
+      message: `Nivel de energía ${round(worker.energy)}%.`,
+      sourceId: worker.id,
+      recommendedAction: "Evitar nuevas asignaciones y permitir recuperación.",
+      route: "workers",
+    });
+  }
+
+  for (const gate of state.gates.filter((item) => item.dataMode === mode)) {
+    syncAlert(state, mode, gate.condition < 45, {
+      severity: gate.condition < 25 ? "critical" : "high",
+      title: `Puerta dañada: ${gate.name}`,
+      message: `Condición actual ${round(gate.condition)}%.`,
+      sourceId: gate.id,
+      recommendedAction: "Crear una tarea de reparación de puerta.",
+      route: "tasks",
+    });
+  }
+
+  for (const equipment of state.equipment.filter(
+    (item) => item.dataMode === mode,
+  )) {
+    const maintenanceDue =
+      equipment.operatingHours >= equipment.maintenanceThreshold ||
+      equipment.condition < 50;
+    syncAlert(state, mode, maintenanceDue, {
+      severity: equipment.condition < 30 ? "critical" : "high",
+      title: `Mantenimiento requerido: ${equipment.name}`,
+      message: `${round(equipment.operatingHours, 1)} h operadas; condición ${round(equipment.condition)}%.`,
+      sourceId: equipment.id,
+      recommendedAction: "Programar mantenimiento antes de otra tarea pesada.",
+      route: "equipment",
+    });
+    syncAlert(state, mode, equipment.fuelLevel < 20, {
+      severity: equipment.fuelLevel < 8 ? "critical" : "high",
+      title: `Combustible bajo: ${equipment.name}`,
+      message: `Nivel del tanque ${round(equipment.fuelLevel)}%.`,
+      sourceId: equipment.id,
+      recommendedAction: `Abastecer ${equipment.fuelType === "diesel" ? "diésel" : "gasolina"}.`,
+      route: "equipment",
+    });
+  }
+
+  for (const task of state.tasks.filter(
+    (item) =>
+      item.dataMode === mode &&
+      item.type === "buy_feed" &&
+      ["queued", "assigned", "blocked"].includes(item.status),
+  )) {
+    syncAlert(state, mode, task.cost > state.ranch.cash, {
+      severity: "high",
+      title: `Efectivo insuficiente: ${task.title}`,
+      message: `La compra cuesta ${round(task.cost)} MXN y hay ${round(state.ranch.cash)} MXN disponibles.`,
+      sourceId: task.id,
+      recommendedAction:
+        "Reducir la compra, vender ganado o recuperar efectivo.",
+      route: "tasks",
+    });
+  }
+}
+
+function reservedResourceQuantity(
+  state: GameState,
+  task: Task,
+  resourceType: ResourceType,
+) {
+  return state.tasks
+    .filter(
+      (candidate) =>
+        candidate.id !== task.id &&
+        candidate.dataMode === task.dataMode &&
+        candidate.type !== "buy_feed" &&
+        candidate.status === "in_progress",
+    )
+    .reduce(
+      (total, candidate) =>
+        total + (candidate.requiredResources[resourceType] ?? 0),
+      0,
+    );
 }
 
 function taskBlockingReason(state: GameState, task: Task) {
@@ -402,12 +640,35 @@ function taskBlockingReason(state: GameState, task: Task) {
     ) {
       return "El equipo requerido está ocupado.";
     }
+    const fuel = getResource(state, task.dataMode, equipment.fuelType);
+    const fuelRequired = round((task.durationMinutes / 60) * 2);
+    if (!fuel || fuel.stock < fuelRequired) {
+      return `Combustible insuficiente para ${equipment.name}.`;
+    }
+  }
+  if (task.cost > state.ranch.cash) {
+    return "Efectivo insuficiente para completar la tarea.";
+  }
+  if (task.type === "buy_feed") {
+    for (const [resourceType, quantity] of Object.entries(
+      task.requiredResources,
+    ) as Array<[ResourceType, number]>) {
+      const resource = getResource(state, task.dataMode, resourceType);
+      if (!resource) return `Recurso ${resourceType} no encontrado.`;
+      if (resource.stock + quantity > resource.capacity) {
+        return `La compra excede la capacidad de ${resource.name}.`;
+      }
+    }
+    return null;
   }
   for (const [resourceType, quantity] of Object.entries(
     task.requiredResources,
   ) as Array<[ResourceType, number]>) {
     const resource = getResource(state, task.dataMode, resourceType);
-    if (!resource || resource.stock < quantity) {
+    const available =
+      (resource?.stock ?? 0) -
+      reservedResourceQuantity(state, task, resourceType);
+    if (!resource || available < quantity) {
       return `Inventario insuficiente de ${resource?.name ?? resourceType}.`;
     }
   }
@@ -436,6 +697,15 @@ function startAssignedTasks(state: GameState) {
     task.status = "in_progress";
     task.startedAt = at(state);
     task.failureReason = null;
+    for (const alert of state.alerts.filter(
+      (candidate) =>
+        candidate.dataMode === task.dataMode &&
+        candidate.sourceId === task.id &&
+        candidate.title === "Tarea bloqueada",
+    )) {
+      alert.status = "resolved";
+      alert.updatedAt = at(state);
+    }
     const worker = state.workers.find(
       (candidate) => candidate.id === task.assignedWorkerId,
     )!;
@@ -452,6 +722,7 @@ function startAssignedTasks(state: GameState) {
 }
 
 function consumeTaskResources(state: GameState, task: Task) {
+  if (task.type === "buy_feed") return;
   for (const [resourceType, quantity] of Object.entries(
     task.requiredResources,
   ) as Array<[ResourceType, number]>) {
@@ -466,6 +737,25 @@ function consumeTaskResources(state: GameState, task: Task) {
       reason: `Consumido por ${task.title}`,
       taskId: task.id,
     });
+  }
+}
+
+function releaseTaskAssignments(state: GameState, task: Task) {
+  const worker = state.workers.find(
+    (candidate) => candidate.id === task.assignedWorkerId,
+  );
+  if (worker) {
+    worker.available = true;
+    worker.currentTaskId = null;
+  }
+  if (task.requiredEquipmentId) {
+    const equipment = state.equipment.find(
+      (candidate) => candidate.id === task.requiredEquipmentId,
+    );
+    if (equipment) {
+      equipment.available = true;
+      equipment.currentTaskId = null;
+    }
   }
 }
 
@@ -546,13 +836,23 @@ function finalizeTask(state: GameState, task: Task) {
         animal.medications.push("Tratamiento aplicado");
       if (task.type === "inspect_animal")
         animal.stress = clamp(animal.stress + 2);
+      if (task.type === "attach_tag") {
+        animal.earTag = `LF-R${String(state.clock.elapsedMinutes).padStart(5, "0")}`;
+      }
       animal.history.unshift({
         id: `${animal.id}-${task.type}-${state.clock.elapsedMinutes}`,
         at: at(state),
         label: task.title,
         detail: "Procedimiento completado por el personal asignado.",
       });
-      result = `Registro actualizado para ${animal.name ?? animal.earTag}.`;
+      result =
+        task.type === "pregnancy_check"
+          ? `${animal.name ?? animal.earTag}: estado ${animal.reproductiveState}${
+              animal.pregnancyProgressDays === null
+                ? ""
+                : `, día ${animal.pregnancyProgressDays} de gestación`
+            }.`
+          : `Registro actualizado para ${animal.name ?? animal.earTag}.`;
       break;
     }
     case "repair_gate": {
@@ -591,11 +891,46 @@ function finalizeTask(state: GameState, task: Task) {
       result = `${sold.earTag} vendido por ${Math.round(sold.estimatedSaleValue).toLocaleString("es-MX")} MXN.`;
       break;
     }
-    case "buy_feed":
-      result = "Compra entregada e inventario actualizado.";
+    case "buy_feed": {
+      for (const [resourceType, quantity] of Object.entries(
+        task.requiredResources,
+      ) as Array<[ResourceType, number]>) {
+        const resource = getResource(state, task.dataMode, resourceType);
+        if (!resource) throw new Error("Recurso de compra no encontrado.");
+        resource.stock = round(resource.stock + quantity);
+        resource.updatedAt = at(state);
+        resource.movements.unshift({
+          id: id(`movement-${resourceType}`, state),
+          at: at(state),
+          quantity,
+          reason: `Entrega de ${task.title}`,
+          taskId: task.id,
+        });
+      }
+      state.ranch.cash = round(state.ranch.cash - task.cost);
+      addTransaction(state, task.dataMode, {
+        type: "expense",
+        category: "feed",
+        amount: task.cost,
+        description: task.title,
+      });
+      result = `Compra entregada por ${round(task.cost).toLocaleString("es-MX")} MXN e inventario actualizado.`;
       break;
+    }
   }
 
+  if (task.cost > 0 && task.type !== "buy_feed") {
+    state.ranch.cash = round(state.ranch.cash - task.cost);
+    addTransaction(state, task.dataMode, {
+      type: "expense",
+      category:
+        task.type === "repair_gate" || task.type === "maintain_tractor"
+          ? "repairs"
+          : "medicine",
+      amount: task.cost,
+      description: `Costo de tarea: ${task.title}`,
+    });
+  }
   task.status = "completed";
   task.completedAt = at(state);
   task.result = result;
@@ -625,8 +960,16 @@ function finalizeTask(state: GameState, task: Task) {
       equipment.condition = clamp(equipment.condition - 0.8);
       const fuel = getResource(state, task.dataMode, equipment.fuelType);
       if (fuel) {
-        const fuelUse = round(task.durationMinutes / 60) * 2;
+        const fuelUse = round((task.durationMinutes / 60) * 2);
         fuel.stock = Math.max(0, round(fuel.stock - fuelUse));
+        fuel.movements.unshift({
+          id: id(`movement-${equipment.fuelType}`, state),
+          at: at(state),
+          quantity: -fuelUse,
+          reason: `Uso de ${equipment.name} en ${task.title}`,
+          taskId: task.id,
+        });
+        equipment.fuelLevel = clamp(equipment.fuelLevel - fuelUse * 1.5);
       }
     }
   }
@@ -650,6 +993,7 @@ function advanceTasks(state: GameState, minutes: number, events: string[]) {
           error instanceof Error
             ? error.message
             : "No fue posible completar la tarea.";
+        releaseTaskAssignments(state, task);
       }
     }
   }
@@ -661,6 +1005,7 @@ export function advanceSimulation(
   mode: DataMode = "simulation",
 ): SimulationResult {
   assertSimulationMode(mode);
+  assertRanchMode(original, mode);
   if (minutes <= 0) return { state: clone(original), events: [] };
   const state = clone(original);
   const events: string[] = [];
@@ -702,6 +1047,7 @@ export function assignTask(
   workerId: string,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   const task = state.tasks.find(
     (candidate) => candidate.id === taskId && candidate.dataMode === mode,
@@ -754,8 +1100,34 @@ export function createTask(
   input: CreateTaskInput,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   const durationMinutes = SIMULATION_CONFIG.taskDurationsMinutes[input.type];
+  let taskCost: number = SIMULATION_CONFIG.taskCosts[input.type];
+  if (input.type === "buy_feed") {
+    const entries = Object.entries(input.requiredResources ?? {}) as Array<
+      [ResourceType, number]
+    >;
+    if (
+      entries.length === 0 ||
+      entries.some(
+        ([resourceType, quantity]) =>
+          !["corn", "alfalfa", "straw"].includes(resourceType) ||
+          !Number.isFinite(quantity) ||
+          quantity <= 0,
+      )
+    ) {
+      throw new Error("La compra debe incluir cantidades válidas de forraje.");
+    }
+    taskCost = round(
+      entries.reduce((total, [resourceType, quantity]) => {
+        const resource = getResource(state, mode, resourceType);
+        if (!resource)
+          throw new Error("Recurso de compra no encontrado en el modo activo.");
+        return total + resource.purchasePrice * quantity;
+      }, 0),
+    );
+  }
   let route: Array<{ x: number; y: number }> = [];
   if (input.type === "move_cattle" && input.sourceId && input.destinationId) {
     const source = state.corrals.find(
@@ -786,11 +1158,17 @@ export function createTask(
     if (!reachable.has(destination.id)) {
       throw new Error("Abre las puertas de la ruta antes de mover ganado.");
     }
-    const blocked = new Set(
-      state.gates
+    const sourceKey = `${source.cells[0].x},${source.cells[0].y}`;
+    const destinationKey = `${destination.cells[0].x},${destination.cells[0].y}`;
+    const blocked = new Set([
+      ...state.gates
         .filter((gate) => gate.dataMode === mode && !gate.isOpen)
         .map((gate) => `${gate.x},${gate.y}`),
-    );
+      ...state.structures
+        .filter((structure) => structure.dataMode === mode)
+        .map((structure) => `${structure.x},${structure.y}`)
+        .filter((cell) => cell !== sourceKey && cell !== destinationKey),
+    ]);
     route = findPath(
       source.cells[0],
       destination.cells[0],
@@ -825,7 +1203,7 @@ export function createTask(
     progressMinutes: 0,
     startedAt: null,
     completedAt: null,
-    cost: 0,
+    cost: taskCost,
     result: null,
     failureReason: null,
     route,
@@ -855,6 +1233,15 @@ function sellAnimalMutable(state: GameState, mode: DataMode, animalId: string) {
     label: "Venta registrada",
     detail: `Ingreso simulado de ${Math.round(saleValue).toLocaleString("es-MX")} MXN.`,
   });
+  for (const alert of state.alerts.filter(
+    (candidate) =>
+      candidate.dataMode === mode &&
+      candidate.sourceId === animal.id &&
+      candidate.title.toLowerCase().includes("venta"),
+  )) {
+    alert.status = "resolved";
+    alert.updatedAt = at(state);
+  }
   state.ranch.cash = round(state.ranch.cash + saleValue);
   addTransaction(state, mode, {
     type: "income",
@@ -872,6 +1259,7 @@ export function sellAnimal(
   animalId: string,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   sellAnimalMutable(state, mode, animalId);
   return state;
@@ -883,6 +1271,7 @@ export function buyResource(
   quantity: number,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new Error("Ingresa una cantidad válida.");
@@ -923,11 +1312,47 @@ export function buyResource(
   return state;
 }
 
+export function configureSimulation(
+  original: GameState,
+  input: {
+    conceptionProbability: number;
+    ration: { corn: number; alfalfa: number; straw: number };
+  },
+) {
+  assertRanchMode(original, "simulation");
+  if (original.settings.activeDataMode !== "simulation") {
+    throw new Error(
+      "Los parámetros automáticos solo se editan en modo simulación.",
+    );
+  }
+  const values = [
+    input.conceptionProbability,
+    input.ration.corn,
+    input.ration.alfalfa,
+    input.ration.straw,
+  ];
+  if (
+    values.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
+  ) {
+    throw new Error("Cada porcentaje debe estar entre 0 y 100.");
+  }
+  const rationTotal =
+    input.ration.corn + input.ration.alfalfa + input.ration.straw;
+  if (Math.abs(rationTotal - 1) > 0.001) {
+    throw new Error("La ración de maíz, alfalfa y paja debe sumar 100%.");
+  }
+  const state = clone(original);
+  state.settings.conceptionProbability = input.conceptionProbability;
+  state.settings.ration = { ...input.ration };
+  return state;
+}
+
 export function toggleGate(
   original: GameState,
   gateId: string,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   const gate = state.gates.find(
     (candidate) => candidate.id === gateId && candidate.dataMode === mode,
@@ -944,6 +1369,7 @@ export function purchaseParcel(
   parcelId: string,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   const parcel = state.parcels.find(
     (candidate) => candidate.id === parcelId && candidate.dataMode === mode,
@@ -986,6 +1412,7 @@ export function buildStructure(
   y: number,
   mode: DataMode,
 ) {
+  assertRanchMode(original, mode);
   const state = clone(original);
   const parcel = state.parcels.find(
     (candidate) =>
@@ -1009,6 +1436,17 @@ export function buildStructure(
   }
   const cost = SIMULATION_CONFIG.buildCosts[type];
   if (state.ranch.cash < cost) throw new Error("Efectivo insuficiente.");
+  const nearestCorrals = state.corrals
+    .filter((corral) => corral.dataMode === mode)
+    .map((corral) => ({
+      corral,
+      distance: Math.min(
+        ...corral.cells.map(
+          (cell) => Math.abs(cell.x - x) + Math.abs(cell.y - y),
+        ),
+      ),
+    }))
+    .sort((left, right) => left.distance - right.distance);
   if (type === "gate") {
     state.gates.push({
       id: id("gate", state),
@@ -1021,7 +1459,10 @@ export function buildStructure(
       y,
       isOpen: false,
       condition: 100,
-      connects: ["yard", "yard"],
+      connects: [
+        nearestCorrals[0]?.corral.id ?? "yard",
+        nearestCorrals[1]?.corral.id ?? "yard",
+      ],
     });
     state.ranch.cash = round(state.ranch.cash - cost);
     state.scenario.improvementCompleted = true;
@@ -1035,8 +1476,13 @@ export function buildStructure(
     return state;
   }
   const structureType = type === "feed_storage" ? "feed_warehouse" : type;
+  const structureId = id(`structure-${type}`, state);
+  const nearestCorral =
+    type === "feeder" || type === "trough" || type === "corral_extension"
+      ? (nearestCorrals[0]?.corral ?? null)
+      : null;
   state.structures.push({
-    id: id(`structure-${type}`, state),
+    id: structureId,
     ranchId: state.ranch.id,
     dataMode: mode,
     createdAt: at(state),
@@ -1067,8 +1513,33 @@ export function buildStructure(
     occupancy: 0,
     condition: 100,
     maintenanceState: "good",
-    corralId: null,
+    corralId: nearestCorral?.id ?? null,
   });
+  if (type === "feeder" && nearestCorral) {
+    nearestCorral.feederStructureIds.push(structureId);
+  }
+  if (type === "trough" && nearestCorral) {
+    nearestCorral.troughStructureIds.push(structureId);
+  }
+  if (type === "corral_extension" && nearestCorral) {
+    nearestCorral.cells.push({ x, y });
+    nearestCorral.capacity += 8;
+  }
+  if (type === "water_tank") {
+    const water = getResource(state, mode, "water");
+    if (water) water.capacity = round(water.capacity + 35_000);
+  }
+  if (type === "feed_storage") {
+    for (const [resourceType, addedCapacity] of [
+      ["corn", 2_000],
+      ["alfalfa", 2_000],
+      ["straw", 1_000],
+    ] as const) {
+      const resource = getResource(state, mode, resourceType);
+      if (resource)
+        resource.capacity = round(resource.capacity + addedCapacity);
+    }
+  }
   state.ranch.cash = round(state.ranch.cash - cost);
   state.scenario.improvementCompleted = true;
   addTransaction(state, mode, {
@@ -1138,7 +1609,7 @@ export function updateScenario(state: GameState) {
   );
   state.scenario.status = allComplete
     ? "success"
-    : state.ranch.cash <= 0
+    : state.ranch.cash <= 0 || criticalWater
       ? "recovery"
       : "active";
 }
@@ -1166,7 +1637,8 @@ export function resetSimulation(original: GameState) {
     // The collections share BaseRecord but have distinct payload shapes.
     (fresh[key] as unknown[]).push(...structuredClone(realRecords));
   }
-  fresh.settings.activeDataMode = original.settings.activeDataMode;
-  fresh.settings.onboardingDismissed = original.settings.onboardingDismissed;
+  fresh.settings = structuredClone(original.settings);
+  fresh.ranch.name = original.settings.ranchName;
+  fresh.ranch.currency = original.settings.currency;
   return fresh;
 }

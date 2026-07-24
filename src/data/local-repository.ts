@@ -8,7 +8,36 @@ const STORAGE_KEY = "cowboy-simulator:save:v2";
 function migrateSave(input: unknown): unknown {
   if (!input || typeof input !== "object") return input;
   const candidate = input as Record<string, unknown>;
-  if (candidate.schemaVersion === 2) return candidate;
+  if (candidate.schemaVersion === 2) {
+    const collections = [
+      "animals",
+      "resources",
+      "workers",
+      "equipment",
+      "structures",
+      "corrals",
+      "gates",
+      "parcels",
+      "tasks",
+      "transactions",
+      "alerts",
+    ];
+    for (const collection of collections) {
+      const records = candidate[collection];
+      if (!Array.isArray(records)) continue;
+      const seen = new Set<string>();
+      for (const [index, value] of records.entries()) {
+        if (!value || typeof value !== "object") continue;
+        const record = value as Record<string, unknown>;
+        const recordId = String(record.id ?? "");
+        if (seen.has(recordId)) {
+          record.id = `${recordId}-migrated-${index}`;
+        }
+        seen.add(String(record.id ?? ""));
+      }
+    }
+    return candidate;
+  }
   if (candidate.schemaVersion === 1) {
     return {
       ...candidate,
@@ -67,6 +96,9 @@ export class LocalRanchRepository implements RanchRepository {
       const real = current[key].filter((record) => record.dataMode === "real");
       (fresh[key] as unknown[]).push(...structuredClone(real));
     }
+    fresh.settings = structuredClone(current.settings);
+    fresh.ranch.name = current.settings.ranchName;
+    fresh.ranch.currency = current.settings.currency;
     await this.save(fresh);
   }
 }
