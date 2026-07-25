@@ -1,22 +1,24 @@
-# Cowboy Simulator MVP Plan
+# Cowboy Simulator V2 Plan
 
 ## Product outcome
 
-Deliver a responsive, Spanish-language ranch-management strategy game that runs immediately in local demo mode, keeps simulation and real-ranch records strictly isolated, and includes a complete Supabase integration path.
+Deliver a responsive, Spanish-language ranch-management strategy game with a polished isometric 3D ranch, immediate local demo mode, strict isolation between simulation and real-ranch records, and a complete optional Supabase integration path.
 
 ## Architecture
 
 - `src/domain/`: canonical entities, commands, validation schemas, shared types, identifiers, and configuration.
 - `src/simulation/`: deterministic clock, seeded randomness, livestock needs, reproduction, finance, tasks, alerts, valuation, scenario progress, and pathfinding.
-- `src/game/`: PixiJS-compatible ranch-map model, renderer, selection, pan/zoom, gate state, placement, and route visualization.
+- `src/scene/`: React Three Fiber renderer, immutable scene read models, orthographic camera, grid navigation, procedural entities, presentation-only animation, build previews, and effects.
+- `src/assets/`: stable semantic manifest and runtime asset metadata.
 - `src/state/`: Zustand session store and React-facing actions. Business mutations delegate to domain/simulation services.
 - `src/data/`: local-storage and Supabase repository adapters, schema migrations, mappings, seed data, import/export, and persistence version migrations.
 - `src/components/`: application shell, ranch map, inspector, onboarding, tables, cards, dialogs, and route views.
 - `app/`: Next/Vinext App Router entry point and metadata.
 - `supabase/`: relational SQL schema, RLS policies, and simulation seed script.
-- `tests/`: deterministic unit and integration coverage plus browser smoke coverage.
+- `scripts/assets/`: deterministic original asset generation, optimization, and validation.
+- `tests/`: deterministic unit/integration/scene coverage plus desktop and mobile browser acceptance.
 
-The simulation engine remains browser-, React-, PixiJS-, and Supabase-independent. It accepts explicit state, commands, elapsed time, and a seed, and returns a new validated state.
+The simulation engine remains browser-, React-, Three.js-, and Supabase-independent. It accepts explicit state, commands, elapsed time, and a seed, and returns a new validated state. The renderer consumes immutable read models and emits intents only.
 
 ## Gameplay slice
 
@@ -34,9 +36,10 @@ The simulation engine remains browser-, React-, PixiJS-, and Supabase-independen
 2. Domain: complete entities, seed data, configuration, validation, and data-mode boundaries.
 3. Simulation: deterministic time, needs, tasks, reproduction, finance, alerts, scenario checks, map ownership, building, and A* pathfinding.
 4. Persistence: schema-versioned local saves, validated import/export, Supabase client/repository, migration, RLS, and seed SQL.
-5. Experience: responsive Spanish shell, map, inspector, nine functional destinations, onboarding, dialogs, and mode switch.
-6. Verification: formatting, lint, typecheck, unit/integration tests, build, responsive browser smoke tests, screenshots, and dead-code review.
-7. Release: exact setup documentation and private Sites deployment when available.
+5. Experience: responsive Spanish HUD, 3D diorama, inspector, contextual dock, build mode, nine functional destinations, onboarding, audio, quality tiers, dialogs, and mode switch.
+6. Assets: original procedural art, local generated audio/SVG/font assets, stable keys, documented pivots/collisions, and offline validation.
+7. Verification: formatting, lint, typecheck, unit/integration/scene tests, build, desktop/mobile acceptance journeys, reviewed screenshots, and dead-code review.
+8. Release: exact setup documentation and private Sites deployment from the validated source commit.
 
 ## Acceptance criteria
 
@@ -46,5 +49,7 @@ The simulation engine remains browser-, React-, PixiJS-, and Supabase-independen
 - Six-hour consumption, shortages, refill tasks, worker/equipment exclusivity, gate-aware routing, cattle movement, birth, sale, purchases, land, and building work end to end.
 - Reset, time advancement, task completion, and sales never mutate real-mode records.
 - Import/export is schema-validated; destructive actions require confirmation.
-- Every navigation destination is useful on 390×844 and 1440×900, with keyboard alternatives to canvas interactions and no uncaught errors in the primary browser flow.
-- `format`, `lint`, `typecheck`, `test`, `build`, `test:e2e`, and `validate` are available and pass before release.
+- The orthographic ranch supports bounded pan/zoom, four rotations, focus/reset, validated build previews, state-driven presentation, and keyboard equivalents.
+- Every navigation destination is useful on 390×844 and 1440×900, with no horizontal overflow or uncaught errors in the primary browser flow.
+- Auto/High/Medium/Low quality tiers affect presentation only; local audio is optional, persisted, and never autoplays.
+- `format`, `lint`, `typecheck`, `test`, `build`, `test:e2e`, `validate`, and their V2 asset/acceptance counterparts are available and pass before release.

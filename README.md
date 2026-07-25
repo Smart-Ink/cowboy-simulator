@@ -1,6 +1,6 @@
 # Cowboy Simulator
 
-Cowboy Simulator is a Spanish-language ranch-management strategy game for the browser. The MVP ships as a playable local sandbox with a guided **Primeros 30 días** scenario and an optional Supabase cloud path.
+Cowboy Simulator is a Spanish-language ranch-management strategy game for the browser. V2 presents the ranch as a polished React Three Fiber isometric diorama while preserving the deterministic simulation, the guided **Primeros 30 días** scenario, local-first saves, and the optional Supabase cloud path.
 
 The first launch includes Rancho La Frontera, a 12 × 10 parcel map, twelve individually tracked cattle, two corrals, four gates, ranch facilities, two workers, a tractor, a pickup, stocked resources, operational alerts, queued tasks, financial history, and a pregnant cow due within the first few simulation days.
 
@@ -35,13 +35,23 @@ bundle at `http://localhost:3000`.
 The operating loop is:
 
 1. Review the capataz alerts, cattle condition, supplies, and cash.
-2. Select cattle, facilities, gates, workers, equipment, or parcels on the PixiJS map or through the keyboard-accessible selection lists.
+2. Select cattle, facilities, gates, workers, equipment, or parcels in the 3D ranch or through the keyboard-accessible quick-selection list.
 3. Create and assign tasks to one available worker.
 4. Advance time at 1×, 4×, or 12×.
 5. Refill feeders and troughs, move or treat cattle, maintain equipment, buy resources, sell animals, purchase adjacent land, and construct improvements.
 6. Complete the First 30 Days objectives while keeping cash positive, herd health at or above 70, water under control, one optimal-window sale completed, and at least one ranch improvement finished.
 
 At 1×, one real second equals ten simulation minutes. Cattle consume from their assigned feeder and trough every six simulation hours. Daily systems process health, weight, body condition, reproduction, wages, valuation, alerts, and scenario progress.
+
+### Diorama controls
+
+- Drag to pan, use the wheel or pinch to zoom, and use the explicit buttons to rotate in 90° steps or recenter.
+- Select world entities to open the inspector and contextual action dock.
+- Choose **Construir** to preview a validated 3D footprint, rotate it, and confirm or cancel the command.
+- Mobile uses the same canonical scene with a bottom inspector, compact navigation, and touch-sized controls.
+- **Configuración** provides Auto/High/Medium/Low visual tiers and persisted, opt-in local audio controls.
+
+All fonts, SVGs, procedural models, effects, and WAV files required by the local demo ship in the repository. The game neither autoplays audio nor requests runtime art or fonts from a remote service.
 
 ## Data safety
 
@@ -91,14 +101,20 @@ Never add a service-role key to a browser environment. Only the public anon key 
 
 - `src/domain/` — entities, shared types, validation, and centralized balance constants.
 - `src/simulation/` — deterministic pure simulation systems, seeded PRNG, task services, finance, alerts, scenario logic, and A* pathfinding.
-- `src/game/` — PixiJS ranch-map renderer and interaction intents.
+- `src/scene/` — React Three Fiber scene composition, pure read-model adapters, camera, navigation, procedural entities, presentation-only animation, and effects.
+- `src/assets/` — stable semantic asset manifest and runtime metadata.
 - `src/state/` — Zustand session orchestration and UI-facing actions.
 - `src/data/` — seed data, schema-versioned local repository, Supabase client/repository, and import/export.
 - `src/components/` — responsive Spanish application shell and all feature views.
 - `supabase/` — PostgreSQL migration, indexes, foreign keys, RLS policies, and seed SQL.
-- `tests/` — unit, integration, persistence, isolation, desktop, and mobile browser coverage.
+- `scripts/assets/` — deterministic local asset generation, optimization, and manifest validation.
+- `tests/` — unit, integration, persistence, isolation, scene-adapter, desktop, and mobile browser coverage.
 
-React components do not own ranch business rules. PixiJS renders canonical state without becoming its source of truth. The simulation engine receives state, elapsed time, mode, timestamp, and seed explicitly and never calls `Math.random()`.
+React components do not own ranch business rules. React Three Fiber renders an immutable projection of canonical state and only emits interaction intents; it never completes tasks or mutates the simulation. The simulation engine receives state, elapsed time, mode, timestamp, and seed explicitly and never calls `Math.random()`.
+
+## Asset source and license
+
+The procedural ranch art, SVG atlas, sound effects, ambience, and asset scripts are original project work. The in-world Inter font is bundled through Fontsource and distributed under the SIL Open Font License 1.1. See [ASSET_CATALOG.md](ASSET_CATALOG.md) for the manifest, coordinate conventions, pivots, collision proxies, animation coverage, and runtime status.
 
 ## Commands
 
@@ -111,9 +127,14 @@ npm run typecheck    # strict TypeScript
 npm run test         # Vitest unit and integration tests
 npm run test:watch   # Vitest watch mode
 npm run test:e2e     # Playwright desktop/mobile smoke tests
+npm run test:e2e:v2  # V2 visual acceptance journeys
+npm run assets:generate
+npm run assets:optimize
+npm run assets:validate
 npm run format       # apply Prettier
 npm run format:check # verify formatting
 npm run validate     # full noninteractive quality gate
+npm run validate:v2  # assets plus the complete V2 gate
 ```
 
-Playwright uses the locally installed Google Chrome channel and writes its QA artifacts under `.logs/`. The committed screenshots in `.logs/screenshots/` document the onboarding, ranch, desktop safety state, and mobile layout.
+Playwright uses the locally installed Google Chrome channel and writes its QA artifacts under `.logs/`. The committed screenshots in `.logs/screenshots/` document the first playable frame, selection, worker and cattle movement, valid and invalid building, management, evening lighting, real-data safety state, and mobile layouts.

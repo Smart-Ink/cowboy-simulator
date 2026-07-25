@@ -31,6 +31,8 @@ import {
   Tractor,
   Upload,
   Users,
+  Volume2,
+  VolumeX,
   Wheat,
   Wrench,
   X,
@@ -43,21 +45,27 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { SIMULATION_CONFIG } from "@/src/domain/config";
 import type {
   DataMode,
+  BuildableStructureType,
   GameState,
+  QualityTier,
   RouteKey,
   Selection,
   Task,
   TaskStatus,
 } from "@/src/domain/types";
 import { sendMagicLink, supabaseConfigured } from "@/src/data/supabase-client";
-import { RanchMap } from "@/src/game/RanchMap";
+import { RanchScene } from "@/src/scene/RanchScene";
+import { validateBuildPreview } from "@/src/scene/adapters/build-preview";
+import type { BuildPreview } from "@/src/scene/types";
 import { es } from "@/src/i18n/es";
 import { isSaleReady } from "@/src/simulation/engine";
 import { useGameStore } from "@/src/state/game-store";
+import { useAudioController } from "@/src/state/audio-controller";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -74,6 +82,7 @@ const NAV_ITEMS: Array<{ key: RouteKey; icon: Icon }> = [
 ];
 
 const MOBILE_PRIMARY: RouteKey[] = ["ranch", "cattle", "tasks", "resources"];
+const subscribeToHydration = () => () => undefined;
 
 const formatCurrency = (value: number, currency = "MXN") =>
   new Intl.NumberFormat("es-MX", {
@@ -108,20 +117,30 @@ function Metric({
   value,
   icon: Icon,
   tone,
+  onClick,
 }: {
   label: string;
   value: string;
   icon: Icon;
   tone?: "warning" | "critical";
+  onClick?(): void;
 }) {
-  return (
-    <div className={`top-metric ${tone ? `top-metric--${tone}` : ""}`}>
+  const content = (
+    <>
       <Icon aria-hidden="true" />
       <span>
         <small>{label}</small>
         <strong>{value}</strong>
       </span>
-    </div>
+    </>
+  );
+  const className = `top-metric ${tone ? `top-metric--${tone}` : ""}`;
+  return onClick ? (
+    <button type="button" className={className} onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
@@ -241,45 +260,48 @@ function ForemanPanel({
     .slice(0, 5);
   return (
     <aside className="foreman-panel">
-      <div className="panel-title">
-        <span className="avatar avatar--foreman">MH</span>
-        <div>
-          <small>Capataz · Mateo Herrera</small>
-          <h2>Prioridades del turno</h2>
-        </div>
-        <span className="live-dot">En línea</span>
-      </div>
-      {alerts.length ? (
-        <div className="alert-list">
-          {alerts.map((alert, index) => (
-            <button
-              type="button"
-              className={`alert-item alert-item--${alert.severity}`}
-              key={`${alert.dataMode}-${alert.id}-${index}`}
-              onClick={() => onNavigate(alert.route)}
-            >
-              <span className="alert-icon">
-                {alert.severity === "critical" || alert.severity === "high" ? (
-                  <AlertTriangle aria-hidden="true" />
-                ) : (
-                  <Activity aria-hidden="true" />
-                )}
-              </span>
-              <span>
-                <strong>{alert.title}</strong>
-                <small>{alert.message}</small>
-                <em>{alert.recommendedAction}</em>
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="empty-state compact">
-          <CheckCircle2 aria-hidden="true" />
-          <strong>Sin alertas activas</strong>
-          <span>El turno está bajo control.</span>
-        </div>
-      )}
+      <details>
+        <summary>
+          <span className="avatar avatar--foreman">MH</span>
+          <span>
+            <small>Capataz · Mateo Herrera</small>
+            <strong>{alerts.length} prioridades</strong>
+          </span>
+          <Bell aria-hidden="true" />
+        </summary>
+        {alerts.length ? (
+          <div className="alert-list">
+            {alerts.map((alert, index) => (
+              <button
+                type="button"
+                className={`alert-item alert-item--${alert.severity}`}
+                key={`${alert.dataMode}-${alert.id}-${index}`}
+                onClick={() => onNavigate(alert.route)}
+              >
+                <span className="alert-icon">
+                  {alert.severity === "critical" ||
+                  alert.severity === "high" ? (
+                    <AlertTriangle aria-hidden="true" />
+                  ) : (
+                    <Activity aria-hidden="true" />
+                  )}
+                </span>
+                <span>
+                  <strong>{alert.title}</strong>
+                  <small>{alert.message}</small>
+                  <em>{alert.recommendedAction}</em>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state compact">
+            <CheckCircle2 aria-hidden="true" />
+            <strong>Sin alertas activas</strong>
+            <span>El turno está bajo control.</span>
+          </div>
+        )}
+      </details>
     </aside>
   );
 }
@@ -302,8 +324,9 @@ function Inspector({
     addMoveTask,
     addTask,
     assign,
+    confirmSaleId,
+    setConfirmSale,
   } = useGameStore();
-  const [confirmSale, setConfirmSale] = useState(false);
   const mode = game.settings.activeDataMode;
   if (!selection) {
     return (
@@ -394,7 +417,7 @@ function Inspector({
                   ? "Usa una operación real explícita en la integración en nube."
                   : undefined
               }
-              onClick={() => setConfirmSale(true)}
+              onClick={() => setConfirmSale(animal.id)}
             >
               <CircleDollarSign /> Vender
             </button>
@@ -515,7 +538,7 @@ function Inspector({
             }))}
           />
         </aside>
-        {confirmSale ? (
+        {confirmSaleId === animal.id ? (
           <div className="modal-backdrop" role="presentation">
             <div
               className="confirm-dialog"
@@ -539,7 +562,7 @@ function Inspector({
                 <button
                   type="button"
                   className="button button--secondary"
-                  onClick={() => setConfirmSale(false)}
+                  onClick={() => setConfirmSale(null)}
                 >
                   Cancelar
                 </button>
@@ -548,7 +571,7 @@ function Inspector({
                   className="button button--danger"
                   onClick={() => {
                     sell(animal.id);
-                    setConfirmSale(false);
+                    setConfirmSale(null);
                   }}
                 >
                   Sí, vender
@@ -961,16 +984,17 @@ function RanchView({
   selection: Selection | null;
   onSelect(selection: Selection): void;
 }) {
-  const [buildMode, setBuildMode] = useState(false);
-  const [buildType, setBuildType] = useState<
-    | "feeder"
-    | "trough"
-    | "gate"
-    | "corral_extension"
-    | "water_tank"
-    | "feed_storage"
-  >("feeder");
-  const { construct, setRoute } = useGameStore();
+  const {
+    construct,
+    setRoute,
+    buildUi,
+    setBuildMode,
+    setBuildType,
+    rotateBuild,
+  } = useGameStore();
+  const buildMode = buildUi.active;
+  const buildType = buildUi.type;
+  const buildRotation = buildUi.rotation;
   const mode = game.settings.activeDataMode;
   const animals = recordsForMode(game.animals, mode).filter(
     (animal) => animal.status === "active",
@@ -981,16 +1005,31 @@ function RanchView({
           (parcel) => parcel.id === selection.id && parcel.dataMode === mode,
         )
       : null;
-  const openOwnedCells = game.parcels.filter(
-    (parcel) =>
-      parcel.dataMode === mode &&
-      parcel.owned &&
-      !game.structures.some(
-        (structure) =>
-          structure.dataMode === mode &&
-          structure.x === parcel.x &&
-          structure.y === parcel.y,
-      ),
+  const buildValidation =
+    buildMode && selectedParcel
+      ? validateBuildPreview(
+          game,
+          mode,
+          buildType,
+          selectedParcel.x,
+          selectedParcel.y,
+        )
+      : {
+          valid: false,
+          reason: "Selecciona una parcela para ver la huella.",
+        };
+  const buildPreview: BuildPreview = {
+    active: buildMode,
+    type: buildType,
+    logical: selectedParcel
+      ? { x: selectedParcel.x, y: selectedParcel.y }
+      : null,
+    rotation: buildRotation,
+    valid: buildValidation.valid,
+    reason: buildValidation.reason,
+  };
+  const ownedCells = game.parcels.filter(
+    (parcel) => parcel.dataMode === mode && parcel.owned,
   );
   const averageHealth = animals.length
     ? animals.reduce((total, animal) => total + animal.health, 0) /
@@ -1009,7 +1048,7 @@ function RanchView({
             <button
               className={`button ${buildMode ? "button--primary" : "button--secondary"}`}
               type="button"
-              onClick={() => setBuildMode((current) => !current)}
+              onClick={() => setBuildMode(!buildMode)}
               disabled={mode === "real"}
             >
               <Hammer /> {buildMode ? "Salir de construcción" : "Construir"}
@@ -1091,7 +1130,7 @@ function RanchView({
         </article>
       </div>
       {buildMode ? (
-        <div className="build-strip">
+        <div className="build-strip" data-testid="v2-build-mode">
           <div>
             <span className="eyebrow">Modo construcción</span>
             <strong>Elige una mejora y una celda propia libre</strong>
@@ -1099,7 +1138,7 @@ function RanchView({
           <select
             value={buildType}
             onChange={(event) =>
-              setBuildType(event.target.value as typeof buildType)
+              setBuildType(event.target.value as BuildableStructureType)
             }
             aria-label="Tipo de mejora"
           >
@@ -1125,6 +1164,14 @@ function RanchView({
               {formatCurrency(SIMULATION_CONFIG.buildCosts.feed_storage)}
             </option>
           </select>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={rotateBuild}
+            aria-label="Girar construcción noventa grados"
+          >
+            <RotateCcw /> Girar {buildRotation * 90}°
+          </button>
           <select
             value={selectedParcel?.owned ? selectedParcel.id : ""}
             onChange={(event) => {
@@ -1134,16 +1181,32 @@ function RanchView({
             aria-label="Celda de construcción"
           >
             <option value="">Selecciona una celda</option>
-            {openOwnedCells.map((parcel) => (
-              <option key={parcel.id} value={parcel.id}>
-                Celda {parcel.x + 1}-{parcel.y + 1}
-              </option>
-            ))}
+            {ownedCells.map((parcel) => {
+              const occupied =
+                game.structures.some(
+                  (structure) =>
+                    structure.dataMode === mode &&
+                    structure.x === parcel.x &&
+                    structure.y === parcel.y,
+                ) ||
+                game.gates.some(
+                  (gate) =>
+                    gate.dataMode === mode &&
+                    gate.x === parcel.x &&
+                    gate.y === parcel.y,
+                );
+              return (
+                <option key={parcel.id} value={parcel.id}>
+                  Celda {parcel.x + 1}-{parcel.y + 1}
+                  {occupied ? " · ocupada" : ""}
+                </option>
+              );
+            })}
           </select>
           <button
             type="button"
             className="button button--primary"
-            disabled={!selectedParcel?.owned}
+            disabled={!buildValidation.valid}
             onClick={() =>
               selectedParcel &&
               construct(buildType, selectedParcel.x, selectedParcel.y)
@@ -1151,6 +1214,17 @@ function RanchView({
           >
             <Hammer /> Confirmar obra
           </button>
+          <span
+            className={`build-validation ${
+              buildValidation.valid
+                ? "build-validation--valid"
+                : "build-validation--invalid"
+            }`}
+            role="status"
+          >
+            {buildValidation.valid ? <Check /> : <AlertTriangle />}
+            {buildValidation.reason}
+          </span>
         </div>
       ) : null}
       <div className="ranch-layout">
@@ -1175,7 +1249,14 @@ function RanchView({
               </span>
             </div>
           </div>
-          <RanchMap game={game} selection={selection} onSelect={onSelect} />
+          <RanchScene
+            game={game}
+            selection={selection}
+            buildPreview={buildPreview}
+            inputLocked={false}
+            onSelect={onSelect}
+            onClear={() => useGameStore.getState().select(null)}
+          />
           <div
             className="map-accessible-list"
             aria-label="Alternativa de teclado al mapa"
@@ -2340,11 +2421,19 @@ function ScenarioView({ game }: { game: GameState }) {
   );
 }
 
-function SettingsView({ game }: { game: GameState }) {
+function SettingsView({
+  game,
+  onReplayOnboarding,
+}: {
+  game: GameState;
+  onReplayOnboarding(): void;
+}) {
   const {
     setDataMode,
     updateRanchName,
     updateCurrency,
+    setQualityTier,
+    updateAudioSettings,
     setPersistenceMode,
     updateSimulationSettings,
     reset,
@@ -2431,6 +2520,80 @@ function SettingsView({ game }: { game: GameState }) {
               <option value="USD">USD · Dólar estadounidense</option>
             </select>
           </label>
+        </section>
+        <section className="settings-card" data-testid="v2-quality-settings">
+          <header>
+            <Gauge />
+            <div>
+              <h2>Calidad visual</h2>
+              <p>Escala la escena 3D sin cambiar la simulación.</p>
+            </div>
+          </header>
+          <label>
+            Perfil
+            <select
+              value={game.settings.qualityTier}
+              onChange={(event) =>
+                setQualityTier(event.target.value as QualityTier)
+              }
+            >
+              <option value="auto">Automática</option>
+              <option value="high">Alta</option>
+              <option value="medium">Media</option>
+              <option value="low">Baja · ahorro de energía</option>
+            </select>
+          </label>
+          <p className="safety-note">
+            Ajusta sombras, resolución, vegetación y partículas. Los cálculos,
+            tareas y guardados permanecen idénticos.
+          </p>
+        </section>
+        <section className="settings-card" data-testid="v2-audio-settings">
+          <header>
+            {game.settings.audio.muted ? <VolumeX /> : <Volume2 />}
+            <div>
+              <h2>Audio del rancho</h2>
+              <p>Sonidos originales locales, siempre opcionales.</p>
+            </div>
+          </header>
+          <label className="audio-mute-control">
+            <input
+              type="checkbox"
+              checked={game.settings.audio.muted}
+              onChange={(event) =>
+                updateAudioSettings({ muted: event.target.checked })
+              }
+            />
+            Silenciar todo
+          </label>
+          {(
+            [
+              ["master", "Volumen general"],
+              ["ambient", "Ambiente"],
+              ["sfx", "Efectos"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label} · {Math.round(game.settings.audio[key] * 100)}%
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={game.settings.audio[key]}
+                onChange={(event) =>
+                  updateAudioSettings({ [key]: Number(event.target.value) })
+                }
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={onReplayOnboarding}
+          >
+            Repetir introducción V2
+          </button>
         </section>
         <section className="settings-card">
           <header>
@@ -2723,7 +2886,13 @@ function RealEmpty({ entity }: { entity: string }) {
   );
 }
 
-function Onboarding({ onDismiss }: { onDismiss(): void }) {
+function Onboarding({
+  onDismiss,
+  interactive,
+}: {
+  onDismiss(): void;
+  interactive: boolean;
+}) {
   return (
     <div className="onboarding-backdrop">
       <section
@@ -2736,6 +2905,7 @@ function Onboarding({ onDismiss }: { onDismiss(): void }) {
           type="button"
           className="icon-button onboarding-close"
           onClick={onDismiss}
+          disabled={!interactive}
           aria-label="Cerrar introducción"
         >
           <X />
@@ -2758,6 +2928,7 @@ function Onboarding({ onDismiss }: { onDismiss(): void }) {
           type="button"
           className="button button--primary onboarding-start"
           onClick={onDismiss}
+          disabled={!interactive}
         >
           {es.onboarding.start}
         </button>
@@ -2781,9 +2952,16 @@ export default function GameApp() {
     setSpeed,
     setDataMode,
     dismissOnboarding,
+    onboardingOpen,
   } = useGameStore();
   const [mobileMenu, setMobileMenu] = useState(false);
+  const clientReady = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   const mode = game.settings.activeDataMode;
+  const { play: playAudio } = useAudioController(game.settings.audio);
 
   useEffect(() => {
     void hydrate();
@@ -2853,9 +3031,23 @@ export default function GameApp() {
   }, [game, mode]);
 
   const navigate = (next: RouteKey) => {
+    playAudio("audio.sfx.menu");
     setRoute(next);
     setMobileMenu(false);
   };
+
+  if (!hydrated) {
+    return (
+      <div className="v2-loading-screen" role="status" aria-live="polite">
+        <span className="v2-loading-crest">LF</span>
+        <strong>Preparando Rancho La Frontera</strong>
+        <span>Terreno · ganado · personal · maquinaria</span>
+        <div>
+          <i />
+        </div>
+      </div>
+    );
+  }
 
   let content: React.ReactNode;
   switch (route) {
@@ -2922,7 +3114,12 @@ export default function GameApp() {
         );
       break;
     case "settings":
-      content = <SettingsView game={game} />;
+      content = (
+        <SettingsView
+          game={game}
+          onReplayOnboarding={() => useGameStore.getState().replayOnboarding()}
+        />
+      );
       break;
   }
 
@@ -2943,7 +3140,13 @@ export default function GameApp() {
               {new Date(game.clock.currentTime).toISOString().slice(11, 16)}
             </strong>
           </span>
-          <TimeControls game={game} setSpeed={setSpeed} />
+          <TimeControls
+            game={game}
+            setSpeed={(speed) => {
+              playAudio("audio.sfx.click");
+              setSpeed(speed);
+            }}
+          />
         </div>
         <div className="metrics-scroller">
           <Metric
@@ -2951,46 +3154,58 @@ export default function GameApp() {
             value={formatCurrency(game.ranch.cash, game.settings.currency)}
             icon={CircleDollarSign}
             tone={game.ranch.cash < 20_000 ? "warning" : undefined}
+            onClick={() => navigate("finances")}
           />
           <Metric
             label={es.common.water}
             value={`${formatNumber(stats.water)} L`}
             icon={Droplets}
             tone={stats.water < 9_000 ? "critical" : undefined}
+            onClick={() => navigate("resources")}
           />
           <Metric
             label={es.common.feed}
             value={`${formatNumber(stats.feed)} kg`}
             icon={Wheat}
+            onClick={() => navigate("resources")}
           />
           <Metric
             label={es.common.diesel}
             value={`${formatNumber(stats.diesel)} L`}
             icon={Fuel}
+            onClick={() => navigate("equipment")}
           />
           <Metric
             label={es.common.gasoline}
             value={`${formatNumber(stats.gasoline)} L`}
             icon={Fuel}
+            onClick={() => navigate("equipment")}
           />
           <Metric
             label={es.common.cattle}
             value={String(stats.animals)}
             icon={Beef}
+            onClick={() => navigate("cattle")}
           />
           <Metric
             label={es.common.alerts}
             value={String(stats.alerts)}
             icon={Bell}
             tone={stats.alerts > 0 ? "warning" : undefined}
+            onClick={() => navigate("tasks")}
           />
         </div>
         <button
           type="button"
           className={`mode-switch mode-switch--${mode}`}
-          onClick={() =>
-            setDataMode(mode === "simulation" ? "real" : "simulation")
-          }
+          onClick={() => {
+            playAudio(
+              mode === "simulation"
+                ? "audio.sfx.warning"
+                : "audio.sfx.selection",
+            );
+            setDataMode(mode === "simulation" ? "real" : "simulation");
+          }}
           aria-label={`Cambiar a ${mode === "simulation" ? "datos reales" : "simulación"}`}
         >
           {mode === "real" ? <ShieldAlert /> : <Play />}
@@ -3043,7 +3258,12 @@ export default function GameApp() {
           <small>Día {game.scenario.daysCompleted} de 30</small>
         </div>
       </aside>
-      <main className="main-content" id="main-content">
+      <main
+        className={`main-content ${
+          route === "ranch" ? "main-content--ranch" : "main-content--management"
+        }`}
+        id="main-content"
+      >
         {content}
       </main>
       <nav className="mobile-nav" aria-label="Navegación móvil">
@@ -3101,8 +3321,8 @@ export default function GameApp() {
           </button>
         </div>
       ) : null}
-      {!game.settings.onboardingDismissed && hydrated ? (
-        <Onboarding onDismiss={dismissOnboarding} />
+      {(onboardingOpen ?? !game.settings.onboardingDismissed) && hydrated ? (
+        <Onboarding interactive={clientReady} onDismiss={dismissOnboarding} />
       ) : null}
     </div>
   );

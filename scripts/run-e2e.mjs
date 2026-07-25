@@ -6,6 +6,7 @@ const root = process.cwd();
 const isWindows = process.platform === "win32";
 const vinextCli = resolve(root, "node_modules/vinext/dist/cli.js");
 const playwrightCli = resolve(root, "node_modules/@playwright/test/cli.js");
+const playwrightArguments = process.argv.slice(2);
 
 async function serverIsReady() {
   return new Promise((resolveReady) => {
@@ -79,10 +80,14 @@ try {
   }
 
   const result = await new Promise((resolveResult, rejectResult) => {
-    const playwright = spawn(process.execPath, [playwrightCli, "test"], {
-      cwd: root,
-      stdio: "inherit",
-    });
+    const playwright = spawn(
+      process.execPath,
+      [playwrightCli, "test", ...playwrightArguments],
+      {
+        cwd: root,
+        stdio: "inherit",
+      },
+    );
     playwright.once("error", rejectResult);
     playwright.once("exit", (code, signal) =>
       resolveResult({ code: code ?? 1, signal }),

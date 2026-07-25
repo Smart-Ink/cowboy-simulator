@@ -9,6 +9,15 @@ function migrateSave(input: unknown): unknown {
   if (!input || typeof input !== "object") return input;
   const candidate = input as Record<string, unknown>;
   if (candidate.schemaVersion === 2) {
+    const settings = (candidate.settings ?? {}) as Record<string, unknown>;
+    settings.qualityTier ??= "auto";
+    settings.audio ??= {
+      muted: false,
+      master: 0.7,
+      ambient: 0.35,
+      sfx: 0.75,
+    };
+    candidate.settings = settings;
     const collections = [
       "animals",
       "resources",
@@ -45,6 +54,13 @@ function migrateSave(input: unknown): unknown {
       settings: {
         ...(candidate.settings as Record<string, unknown>),
         autosaveSeconds: 20,
+        qualityTier: "auto",
+        audio: {
+          muted: false,
+          master: 0.7,
+          ambient: 0.35,
+          sfx: 0.75,
+        },
       },
     };
   }

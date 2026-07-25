@@ -58,36 +58,51 @@ export const es = {
     },
   },
   onboarding: {
-    eyebrow: "Bienvenido al turno",
-    title: "Tu rancho ya está en marcha",
+    eyebrow: "Modern Frontier Miniature",
+    title: "Tu rancho ahora vive en 3D",
     introduction:
-      "Aprende el circuito operativo en cinco movimientos. Podrás seguir jugando sin límites después del día 30.",
+      "Recorre el nuevo diorama isométrico en ocho pasos breves. Puedes cerrar esta guía y repetirla desde Configuración.",
     start: "Entrar a Rancho La Frontera",
     steps: [
       [
         "01",
-        "Controla el tiempo",
-        "Pausa o acelera a 1×, 4× y 12× desde la barra superior.",
+        "Mueve la cámara",
+        "Arrastra para desplazar, usa la rueda o un gesto para acercar y gira en pasos de 90°.",
       ],
       [
         "02",
         "Selecciona una entidad",
-        "Toca el mapa o usa las listas accesibles para abrir el inspector.",
+        "Toca ganado, personal, estructuras, puertas, maquinaria o parcelas para abrir el inspector.",
       ],
       [
         "03",
-        "Asigna una tarea",
-        "Elige una persona disponible y deja que el tiempo complete el trabajo.",
+        "Usa el muelle contextual",
+        "Las acciones principales aparecen en la parte inferior según la entidad seleccionada.",
       ],
       [
         "04",
-        "Vigila recursos",
-        "El capataz ordena alertas de agua, alimento, salud y equipo.",
+        "Asigna personal",
+        "Crea una tarea, elige una persona disponible y observa su recorrido hasta el objetivo.",
       ],
       [
         "05",
-        "Vende o expande",
-        "Convierte buenas decisiones en efectivo, tierra e infraestructura.",
+        "Observa el trabajo",
+        "Las animaciones siguen el progreso autoritativo; solo la simulación decide cuándo termina.",
+      ],
+      [
+        "06",
+        "Construye",
+        "Abre Construir, elige una parcela, revisa la huella 3D y confirma el costo real.",
+      ],
+      [
+        "07",
+        "Abre la gestión",
+        "La barra lateral lleva a ganado, recursos, tareas, personal, maquinaria y finanzas.",
+      ],
+      [
+        "08",
+        "Lee alertas y tiempo",
+        "El capataz prioriza riesgos y los controles superiores pausan o aceleran la simulación.",
       ],
     ],
   },

@@ -26,10 +26,8 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   await freshDemo(page);
 
-  await expect(page.getByTestId("pixi-ranch-map")).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Pulso del rancho" }),
-  ).toBeVisible();
+  await expect(page.getByTestId("v2-ranch-scene")).toBeVisible();
+  await expect(page.getByTestId("r3f-ranch-canvas")).toBeVisible();
 
   const sidebar = page.locator(".sidebar");
   const clock = page.getByTestId("simulation-time");
@@ -79,9 +77,16 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
 
   await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
   const quick = page.locator('[aria-label="Alternativa de teclado al mapa"]');
-  await quick.getByRole("button", { name: "Puerta Sur", exact: true }).click();
+  const southGate = quick.getByRole("button", {
+    name: "Puerta Sur",
+    exact: true,
+  });
+  await southGate.focus();
+  await southGate.click();
   await page.getByRole("button", { name: "Abrir puerta", exact: true }).click();
-  await quick.getByRole("button", { name: "Canela", exact: true }).click();
+  const canela = quick.getByRole("button", { name: "Canela", exact: true });
+  await canela.focus();
+  await canela.click();
   await page.getByRole("button", { name: "Mover", exact: true }).click();
   await page
     .getByLabel("Asignar Mover 1 animal", { exact: true })
@@ -95,7 +100,8 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
     .click();
 
   await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
-  await quick.getByRole("button", { name: "Canela", exact: true }).click();
+  await canela.focus();
+  await canela.click();
   await page.getByRole("button", { name: "Vender", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "¿Confirmar venta?", exact: true }),
@@ -103,7 +109,12 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
   await page.getByRole("button", { name: "Sí, vender", exact: true }).click();
   await expect(page.getByText("Venta registrada en Finanzas.")).toBeVisible();
 
-  await quick.getByRole("button", { name: "Parcela 2-2", exact: true }).click();
+  const adjacentParcel = quick.getByRole("button", {
+    name: "Parcela 2-2",
+    exact: true,
+  });
+  await adjacentParcel.focus();
+  await adjacentParcel.click();
   await page
     .getByRole("button", { name: "Comprar parcela", exact: true })
     .click();
@@ -147,7 +158,7 @@ test("mobile navigation, tables, settings, and map stay within the viewport", as
   page.on("pageerror", (error) => errors.push(error.message));
   await freshDemo(page);
 
-  await expect(page.getByTestId("pixi-ranch-map")).toBeVisible();
+  await expect(page.getByTestId("v2-ranch-scene")).toBeVisible();
   const mobileNav = page.locator('[aria-label="Navegación móvil"]');
   await mobileNav.getByRole("button", { name: "Ganado", exact: true }).click();
   await expect(

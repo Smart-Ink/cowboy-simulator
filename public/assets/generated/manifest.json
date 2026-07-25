@@ -1,0 +1,26 @@
+{
+  "generatedAt": "deterministic",
+  "source": "original",
+  "audio": [
+    "audio/ui-click.wav",
+    "audio/menu.wav",
+    "audio/selection.wav",
+    "audio/task-assigned.wav",
+    "audio/task-completed.wav",
+    "audio/purchase.wav",
+    "audio/sale.wav",
+    "audio/warning.wav",
+    "audio/construction.wav",
+    "audio/gate.wav",
+    "audio/water.wav",
+    "audio/feed.wav",
+    "audio/vehicle.wav",
+    "audio/ranch-ambient.wav"
+  ],
+  "svg": [
+    "frontier-icons.svg"
+  ],
+  "fonts": [
+    "inter-latin-600-normal.woff"
+  ]
+}

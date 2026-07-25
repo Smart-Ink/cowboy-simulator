@@ -1,4 +1,12 @@
 export type DataMode = "simulation" | "real";
+export type QualityTier = "auto" | "high" | "medium" | "low";
+export type BuildableStructureType =
+  | "feeder"
+  | "trough"
+  | "gate"
+  | "corral_extension"
+  | "water_tank"
+  | "feed_storage";
 export type Sex = "female" | "male";
 export type AnimalStage =
   "becerra" | "becerro" | "vaquilla" | "torete" | "vaca" | "toro";
@@ -285,6 +293,13 @@ export interface GameSettings {
   };
   conceptionProbability: number;
   autosaveSeconds: number;
+  qualityTier: QualityTier;
+  audio: {
+    muted: boolean;
+    master: number;
+    ambient: number;
+    sfx: number;
+  };
 }
 
 export interface GameState {

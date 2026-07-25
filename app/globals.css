@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   --sand-50: #fbf8ef;
@@ -744,18 +744,6 @@ svg {
   min-height: 550px;
   overflow: hidden;
   position: relative;
-}
-
-.pixi-map {
-  height: 550px;
-  touch-action: none;
-  width: 100%;
-}
-
-.pixi-map canvas {
-  display: block;
-  height: 100%;
-  width: 100%;
 }
 
 .map-controls {
@@ -2449,8 +2437,7 @@ svg {
     grid-template-columns: 1fr 1fr;
   }
 
-  .map-frame,
-  .pixi-map {
+  .map-frame {
     height: 520px;
     min-height: 520px;
   }
@@ -2647,8 +2634,7 @@ svg {
     grid-column: auto;
   }
 
-  .map-frame,
-  .pixi-map {
+  .map-frame {
     height: 430px;
     min-height: 430px;
   }

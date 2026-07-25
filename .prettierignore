@@ -9,3 +9,5 @@ work
 outputs
 package-lock.json
 cowboy_simulator_codex_master_prompt.md
+cowboy_simulator_v2_isometric_3d_master_prompt.md
+public/assets/generated/manifest.json

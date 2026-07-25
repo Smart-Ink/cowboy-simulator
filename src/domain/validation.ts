@@ -361,6 +361,15 @@ export const gameStateSchema = z
         ration: rationSchema,
         conceptionProbability: z.number().min(0).max(1),
         autosaveSeconds: z.number().int().min(5).max(600),
+        qualityTier: z.enum(["auto", "high", "medium", "low"]),
+        audio: z
+          .object({
+            muted: z.boolean(),
+            master: z.number().min(0).max(1),
+            ambient: z.number().min(0).max(1),
+            sfx: z.number().min(0).max(1),
+          })
+          .strict(),
       })
       .strict(),
     animals: z.array(animalSchema).max(100_000),

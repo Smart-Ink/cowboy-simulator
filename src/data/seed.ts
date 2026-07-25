@@ -530,6 +530,13 @@ export function createInitialGameState(): GameState {
       ration: { ...SIMULATION_CONFIG.defaultRation },
       conceptionProbability: SIMULATION_CONFIG.conceptionProbability,
       autosaveSeconds: 20,
+      qualityTier: "auto",
+      audio: {
+        muted: false,
+        master: 0.7,
+        ambient: 0.35,
+        sfx: 0.75,
+      },
     },
     animals,
     resources,

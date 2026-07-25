@@ -2,8 +2,10 @@
 
 import { create } from "zustand";
 import type {
+  BuildableStructureType,
   DataMode,
   GameState,
+  QualityTier,
   ResourceType,
   RouteKey,
   Selection,
@@ -33,6 +35,7 @@ import {
 
 const localRepository = new LocalRanchRepository();
 const supabaseRepository = new SupabaseRanchRepository();
+let hydrationInFlight: Promise<void> | null = null;
 
 function activeRepository(state: GameState) {
   return state.settings.persistenceMode === "supabase"
@@ -45,11 +48,22 @@ interface GameStore {
   hydrated: boolean;
   route: RouteKey;
   selection: Selection | null;
+  onboardingOpen: boolean | null;
+  confirmSaleId: string | null;
+  buildUi: {
+    active: boolean;
+    type: BuildableStructureType;
+    rotation: 0 | 1 | 2 | 3;
+  };
   toast: { type: "success" | "error"; message: string } | null;
   hydrate(): Promise<void>;
   persist(): Promise<void>;
   setRoute(route: RouteKey): void;
   select(selection: Selection | null): void;
+  setConfirmSale(id: string | null): void;
+  setBuildMode(active: boolean): void;
+  setBuildType(type: BuildableStructureType): void;
+  rotateBuild(): void;
   clearToast(): void;
   setSpeed(speed: 0 | 1 | 4 | 12): void;
   advance(minutes: number): void;
@@ -86,6 +100,9 @@ interface GameStore {
     conceptionProbability: number;
     ration: { corn: number; alfalfa: number; straw: number };
   }): void;
+  setQualityTier(tier: QualityTier): void;
+  updateAudioSettings(input: Partial<GameState["settings"]["audio"]>): void;
+  replayOnboarding(): void;
   reset(): void;
   importJson(serialized: string): void;
   exportJson(): string;
@@ -115,20 +132,41 @@ export const useGameStore = create<GameStore>((set, get) => ({
   game: createInitialGameState(),
   hydrated: false,
   route: "ranch",
-  selection: { kind: "animal", id: "animal-cow-1" },
+  selection: null,
+  onboardingOpen: null,
+  confirmSaleId: null,
+  buildUi: {
+    active: false,
+    type: "feeder",
+    rotation: 0,
+  },
   toast: null,
 
-  async hydrate() {
-    const local = await localRepository.load();
-    let game = local ?? createInitialGameState();
-    if (game.settings.persistenceMode === "supabase" && supabaseConfigured()) {
-      try {
-        game = (await supabaseRepository.load()) ?? game;
-      } catch {
-        game.settings.persistenceMode = "local";
+  hydrate() {
+    if (get().hydrated) return Promise.resolve();
+    if (hydrationInFlight) return hydrationInFlight;
+    hydrationInFlight = (async () => {
+      const local = await localRepository.load();
+      let game = local ?? createInitialGameState();
+      if (
+        game.settings.persistenceMode === "supabase" &&
+        supabaseConfigured()
+      ) {
+        try {
+          game = (await supabaseRepository.load()) ?? game;
+        } catch {
+          game.settings.persistenceMode = "local";
+        }
       }
-    }
-    set({ game, hydrated: true });
+      set({
+        game,
+        hydrated: true,
+        onboardingOpen: !game.settings.onboardingDismissed,
+      });
+    })().finally(() => {
+      hydrationInFlight = null;
+    });
+    return hydrationInFlight;
   },
 
   async persist() {
@@ -152,6 +190,31 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   select(selection) {
     set({ selection });
+  },
+
+  setConfirmSale(confirmSaleId) {
+    set({ confirmSaleId });
+  },
+
+  setBuildMode(active) {
+    set((state) => ({
+      buildUi: { ...state.buildUi, active },
+    }));
+  },
+
+  setBuildType(type) {
+    set((state) => ({
+      buildUi: { ...state.buildUi, type },
+    }));
+  },
+
+  rotateBuild() {
+    set((state) => ({
+      buildUi: {
+        ...state.buildUi,
+        rotation: ((state.buildUi.rotation + 1) % 4) as 0 | 1 | 2 | 3,
+      },
+    }));
   },
 
   clearToast() {
@@ -384,6 +447,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       );
       set({
         game,
+        buildUi: { ...get().buildUi, active: false },
         toast: { type: "success", message: "Mejora construida y registrada." },
       });
       saveSoon(game);
@@ -399,6 +463,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({
       game,
       selection: null,
+      confirmSaleId: null,
+      buildUi: { ...get().buildUi, active: false },
       toast: {
         type: mode === "real" ? "error" : "success",
         message:
@@ -413,7 +479,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   dismissOnboarding() {
     const game = structuredClone(get().game);
     game.settings.onboardingDismissed = true;
-    set({ game });
+    set({ game, onboardingOpen: false });
     saveSoon(game);
   },
 
@@ -503,11 +569,48 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
+  setQualityTier(tier) {
+    const game = structuredClone(get().game);
+    game.settings.qualityTier = tier;
+    set({
+      game,
+      toast: {
+        type: "success",
+        message: `Calidad visual: ${tier === "auto" ? "Automática" : tier}.`,
+      },
+    });
+    saveSoon(game);
+  },
+
+  updateAudioSettings(input) {
+    const game = structuredClone(get().game);
+    game.settings.audio = {
+      ...game.settings.audio,
+      ...input,
+    };
+    set({ game });
+    saveSoon(game);
+  },
+
+  replayOnboarding() {
+    const game = structuredClone(get().game);
+    game.settings.onboardingDismissed = false;
+    set({
+      game,
+      route: "ranch",
+      selection: null,
+      onboardingOpen: true,
+    });
+    saveSoon(game);
+  },
+
   reset() {
     const game = resetSimulation(get().game);
     set({
       game,
       selection: { kind: "animal", id: "animal-cow-1" },
+      confirmSaleId: null,
+      buildUi: { ...get().buildUi, active: false },
       route: "ranch",
       toast: {
         type: "success",
@@ -522,6 +625,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const game = importSave(serialized);
       set({
         game,
+        selection: null,
+        confirmSaleId: null,
+        buildUi: { ...get().buildUi, active: false },
         toast: { type: "success", message: "Partida importada y validada." },
       });
       saveSoon(game);
