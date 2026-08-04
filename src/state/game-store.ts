@@ -608,7 +608,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const game = resetSimulation(get().game);
     set({
       game,
-      selection: { kind: "animal", id: "animal-cow-1" },
+      selection: null,
       confirmSaleId: null,
       buildUi: { ...get().buildUi, active: false },
       route: "ranch",

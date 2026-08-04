@@ -1,0 +1,566 @@
+# Cowboy Simulator V3 Missing Assets
+
+Generated: 2026-08-04T04:12:04.343Z
+
+10 approved user assets are integrated. Explicit compatible fallbacks cover the remaining visual gaps.
+
+## Summary
+
+- Approved user runtime assets integrated: 10
+- Planned runtime assets still missing: 487
+- Usable candidates still awaiting integration: 0
+- Rejected revisions: 1
+- Missing required source files: 0
+- Broken production/runtime paths: 0
+
+## Remaining gaps by category
+
+- branding: 2
+- cattle: 192
+- effects: 20
+- icons: 57
+- props: 9
+- structures: 19
+- textures: 15
+- ui: 27
+- vehicles: 16
+- workers: 130
+
+## Remaining gaps by asset type
+
+- animation-strip: 288
+- badge-frame: 1
+- branding-mark: 2
+- button-state: 5
+- chip-frame: 1
+- directional-sprite-seed: 32
+- directional-vehicle-seed: 8
+- effect-animation-strip: 20
+- hud-frame: 8
+- icon: 57
+- isometric-prop-sprite: 9
+- isometric-structure-sprite: 19
+- nine-slice-frame: 7
+- portrait: 10
+- progress-frame: 1
+- tab-state: 4
+- tileable-texture: 15
+
+## Integrated approved user assets
+
+- `branding.ranch-crest`
+- `cattle.bull.seed.neutral`
+- `cattle.cow.seed.neutral`
+- `cattle.female-calf.seed.neutral`
+- `cattle.heifer.seed.neutral`
+- `cattle.male-calf.seed.neutral`
+- `cattle.steer.seed.neutral`
+- `ui.frame.primary-overlay`
+- `worker.capataz.seed.neutral`
+- `worker.mano-derecha.seed.neutral`
+
+## Usable candidates still awaiting integration
+
+- None
+
+## Planned assets without production runtime art
+
+- `branding.compact-hud-crest`
+- `branding.loading-emblem`
+- `cattle.bull.ne.chute-inspection-idle`
+- `cattle.bull.ne.drink`
+- `cattle.bull.ne.eat`
+- `cattle.bull.ne.idle`
+- `cattle.bull.ne.rest`
+- `cattle.bull.ne.stressed`
+- `cattle.bull.ne.walk`
+- `cattle.bull.nw.chute-inspection-idle`
+- `cattle.bull.nw.drink`
+- `cattle.bull.nw.eat`
+- `cattle.bull.nw.idle`
+- `cattle.bull.nw.rest`
+- `cattle.bull.nw.stressed`
+- `cattle.bull.nw.walk`
+- `cattle.bull.se.chute-inspection-idle`
+- `cattle.bull.se.drink`
+- `cattle.bull.se.eat`
+- `cattle.bull.se.idle`
+- `cattle.bull.se.rest`
+- `cattle.bull.se.stressed`
+- `cattle.bull.se.walk`
+- `cattle.bull.seed.ne`
+- `cattle.bull.seed.nw`
+- `cattle.bull.seed.se`
+- `cattle.bull.seed.sw`
+- `cattle.bull.sw.chute-inspection-idle`
+- `cattle.bull.sw.drink`
+- `cattle.bull.sw.eat`
+- `cattle.bull.sw.idle`
+- `cattle.bull.sw.rest`
+- `cattle.bull.sw.stressed`
+- `cattle.bull.sw.walk`
+- `cattle.cow.ne.chute-inspection-idle`
+- `cattle.cow.ne.drink`
+- `cattle.cow.ne.eat`
+- `cattle.cow.ne.idle`
+- `cattle.cow.ne.rest`
+- `cattle.cow.ne.stressed`
+- `cattle.cow.ne.walk`
+- `cattle.cow.nw.chute-inspection-idle`
+- `cattle.cow.nw.drink`
+- `cattle.cow.nw.eat`
+- `cattle.cow.nw.idle`
+- `cattle.cow.nw.rest`
+- `cattle.cow.nw.stressed`
+- `cattle.cow.nw.walk`
+- `cattle.cow.se.chute-inspection-idle`
+- `cattle.cow.se.drink`
+- `cattle.cow.se.eat`
+- `cattle.cow.se.idle`
+- `cattle.cow.se.rest`
+- `cattle.cow.se.stressed`
+- `cattle.cow.se.walk`
+- `cattle.cow.seed.ne`
+- `cattle.cow.seed.nw`
+- `cattle.cow.seed.se`
+- `cattle.cow.seed.sw`
+- `cattle.cow.sw.chute-inspection-idle`
+- `cattle.cow.sw.drink`
+- `cattle.cow.sw.eat`
+- `cattle.cow.sw.idle`
+- `cattle.cow.sw.rest`
+- `cattle.cow.sw.stressed`
+- `cattle.cow.sw.walk`
+- `cattle.female-calf.ne.chute-inspection-idle`
+- `cattle.female-calf.ne.drink`
+- `cattle.female-calf.ne.eat`
+- `cattle.female-calf.ne.idle`
+- `cattle.female-calf.ne.rest`
+- `cattle.female-calf.ne.stressed`
+- `cattle.female-calf.ne.walk`
+- `cattle.female-calf.nw.chute-inspection-idle`
+- `cattle.female-calf.nw.drink`
+- `cattle.female-calf.nw.eat`
+- `cattle.female-calf.nw.idle`
+- `cattle.female-calf.nw.rest`
+- `cattle.female-calf.nw.stressed`
+- `cattle.female-calf.nw.walk`
+- `cattle.female-calf.se.chute-inspection-idle`
+- `cattle.female-calf.se.drink`
+- `cattle.female-calf.se.eat`
+- `cattle.female-calf.se.idle`
+- `cattle.female-calf.se.rest`
+- `cattle.female-calf.se.stressed`
+- `cattle.female-calf.se.walk`
+- `cattle.female-calf.seed.ne`
+- `cattle.female-calf.seed.nw`
+- `cattle.female-calf.seed.se`
+- `cattle.female-calf.seed.sw`
+- `cattle.female-calf.sw.chute-inspection-idle`
+- `cattle.female-calf.sw.drink`
+- `cattle.female-calf.sw.eat`
+- `cattle.female-calf.sw.idle`
+- `cattle.female-calf.sw.rest`
+- `cattle.female-calf.sw.stressed`
+- `cattle.female-calf.sw.walk`
+- `cattle.heifer.ne.chute-inspection-idle`
+- `cattle.heifer.ne.drink`
+- `cattle.heifer.ne.eat`
+- `cattle.heifer.ne.idle`
+- `cattle.heifer.ne.rest`
+- `cattle.heifer.ne.stressed`
+- `cattle.heifer.ne.walk`
+- `cattle.heifer.nw.chute-inspection-idle`
+- `cattle.heifer.nw.drink`
+- `cattle.heifer.nw.eat`
+- `cattle.heifer.nw.idle`
+- `cattle.heifer.nw.rest`
+- `cattle.heifer.nw.stressed`
+- `cattle.heifer.nw.walk`
+- `cattle.heifer.se.chute-inspection-idle`
+- `cattle.heifer.se.drink`
+- `cattle.heifer.se.eat`
+- `cattle.heifer.se.idle`
+- `cattle.heifer.se.rest`
+- `cattle.heifer.se.stressed`
+- `cattle.heifer.se.walk`
+- `cattle.heifer.seed.ne`
+- `cattle.heifer.seed.nw`
+- `cattle.heifer.seed.se`
+- `cattle.heifer.seed.sw`
+- `cattle.heifer.sw.chute-inspection-idle`
+- `cattle.heifer.sw.drink`
+- `cattle.heifer.sw.eat`
+- `cattle.heifer.sw.idle`
+- `cattle.heifer.sw.rest`
+- `cattle.heifer.sw.stressed`
+- `cattle.heifer.sw.walk`
+- `cattle.male-calf.ne.chute-inspection-idle`
+- `cattle.male-calf.ne.drink`
+- `cattle.male-calf.ne.eat`
+- `cattle.male-calf.ne.idle`
+- `cattle.male-calf.ne.rest`
+- `cattle.male-calf.ne.stressed`
+- `cattle.male-calf.ne.walk`
+- `cattle.male-calf.nw.chute-inspection-idle`
+- `cattle.male-calf.nw.drink`
+- `cattle.male-calf.nw.eat`
+- `cattle.male-calf.nw.idle`
+- `cattle.male-calf.nw.rest`
+- `cattle.male-calf.nw.stressed`
+- `cattle.male-calf.nw.walk`
+- `cattle.male-calf.se.chute-inspection-idle`
+- `cattle.male-calf.se.drink`
+- `cattle.male-calf.se.eat`
+- `cattle.male-calf.se.idle`
+- `cattle.male-calf.se.rest`
+- `cattle.male-calf.se.stressed`
+- `cattle.male-calf.se.walk`
+- `cattle.male-calf.seed.ne`
+- `cattle.male-calf.seed.nw`
+- `cattle.male-calf.seed.se`
+- `cattle.male-calf.seed.sw`
+- `cattle.male-calf.sw.chute-inspection-idle`
+- `cattle.male-calf.sw.drink`
+- `cattle.male-calf.sw.eat`
+- `cattle.male-calf.sw.idle`
+- `cattle.male-calf.sw.rest`
+- `cattle.male-calf.sw.stressed`
+- `cattle.male-calf.sw.walk`
+- `cattle.steer.ne.chute-inspection-idle`
+- `cattle.steer.ne.drink`
+- `cattle.steer.ne.eat`
+- `cattle.steer.ne.idle`
+- `cattle.steer.ne.rest`
+- `cattle.steer.ne.stressed`
+- `cattle.steer.ne.walk`
+- `cattle.steer.nw.chute-inspection-idle`
+- `cattle.steer.nw.drink`
+- `cattle.steer.nw.eat`
+- `cattle.steer.nw.idle`
+- `cattle.steer.nw.rest`
+- `cattle.steer.nw.stressed`
+- `cattle.steer.nw.walk`
+- `cattle.steer.se.chute-inspection-idle`
+- `cattle.steer.se.drink`
+- `cattle.steer.se.eat`
+- `cattle.steer.se.idle`
+- `cattle.steer.se.rest`
+- `cattle.steer.se.stressed`
+- `cattle.steer.se.walk`
+- `cattle.steer.seed.ne`
+- `cattle.steer.seed.nw`
+- `cattle.steer.seed.se`
+- `cattle.steer.seed.sw`
+- `cattle.steer.sw.chute-inspection-idle`
+- `cattle.steer.sw.drink`
+- `cattle.steer.sw.eat`
+- `cattle.steer.sw.idle`
+- `cattle.steer.sw.rest`
+- `cattle.steer.sw.stressed`
+- `cattle.steer.sw.walk`
+- `effect.animal-sale`
+- `effect.birth-transition`
+- `effect.cattle-dust`
+- `effect.construction`
+- `effect.danger`
+- `effect.destination-pulse`
+- `effect.feed-fill`
+- `effect.money-resource-delta`
+- `effect.newborn-reveal`
+- `effect.parcel-purchase`
+- `effect.repair-sparks`
+- `effect.route-nodes`
+- `effect.sale-ready-shimmer`
+- `effect.scenario-milestone`
+- `effect.selection-pulse`
+- `effect.task-completion`
+- `effect.vehicle-dust`
+- `effect.walking-dust`
+- `effect.warning`
+- `effect.water-fill`
+- `icon.action.assign`
+- `icon.action.attach-tag`
+- `icon.action.build`
+- `icon.action.close-gate`
+- `icon.action.feed`
+- `icon.action.focus`
+- `icon.action.inspect`
+- `icon.action.maintain`
+- `icon.action.medicate`
+- `icon.action.move`
+- `icon.action.open-gate`
+- `icon.action.pregnancy-check`
+- `icon.action.purchase`
+- `icon.action.refill`
+- `icon.action.refuel`
+- `icon.action.repair`
+- `icon.action.sell`
+- `icon.action.vaccinate`
+- `icon.launcher.build`
+- `icon.launcher.cattle`
+- `icon.launcher.finances`
+- `icon.launcher.machinery`
+- `icon.launcher.ranch`
+- `icon.launcher.resources`
+- `icon.launcher.scenarios`
+- `icon.launcher.settings`
+- `icon.launcher.tasks`
+- `icon.launcher.workers`
+- `icon.marker.alert`
+- `icon.marker.destination`
+- `icon.marker.low-resource`
+- `icon.marker.maintenance`
+- `icon.marker.parcel`
+- `icon.marker.sale-ready`
+- `icon.marker.task`
+- `icon.navigation.back`
+- `icon.navigation.cancel`
+- `icon.navigation.close`
+- `icon.navigation.confirm`
+- `icon.resource.alfalfa`
+- `icon.resource.cattle`
+- `icon.resource.corn`
+- `icon.resource.diesel`
+- `icon.resource.electricity`
+- `icon.resource.gasoline`
+- `icon.resource.money`
+- `icon.resource.straw`
+- `icon.resource.total-feed`
+- `icon.resource.water`
+- `icon.system.12x`
+- `icon.system.1x`
+- `icon.system.4x`
+- `icon.system.alerts`
+- `icon.system.mute`
+- `icon.system.pause`
+- `icon.system.play`
+- `icon.system.quality`
+- `prop.construction-stage-overlay`
+- `prop.diesel-container`
+- `prop.feed-sacks`
+- `prop.gasoline-container`
+- `prop.hay-bale`
+- `prop.medicine-crate`
+- `prop.repair-tools`
+- `prop.straw-bale`
+- `prop.vaccine-crate`
+- `structure.cattle-alley`
+- `structure.cattle-chute`
+- `structure.feeder-empty`
+- `structure.feeder-full`
+- `structure.feeder-low`
+- `structure.feeder-medium`
+- `structure.fence-corner`
+- `structure.fence-end`
+- `structure.fence-straight`
+- `structure.gate-closed`
+- `structure.gate-damaged`
+- `structure.gate-open`
+- `structure.gate-repaired`
+- `structure.trough-empty`
+- `structure.trough-full`
+- `structure.trough-low`
+- `structure.trough-medium`
+- `structure.warehouse`
+- `structure.water-tank`
+- `texture.brass-trim`
+- `texture.canvas-ui`
+- `texture.compacted-path`
+- `texture.concrete`
+- `texture.dry-grass`
+- `texture.enamel-signs`
+- `texture.fence-wood`
+- `texture.galvanized-steel`
+- `texture.leather-ui`
+- `texture.painted-metal`
+- `texture.ranch-dirt`
+- `texture.trough-mud`
+- `texture.warehouse-roof`
+- `texture.warehouse-walls`
+- `texture.water-tank`
+- `ui.button.default`
+- `ui.button.disabled`
+- `ui.button.hover`
+- `ui.button.pressed`
+- `ui.button.selected`
+- `ui.frame.compact-modal`
+- `ui.frame.confirmation-modal`
+- `ui.frame.inspector`
+- `ui.frame.notification`
+- `ui.frame.title-plate`
+- `ui.frame.tooltip`
+- `ui.frame.warning-modal`
+- `ui.hud.context-actions`
+- `ui.hud.crest-frame`
+- `ui.hud.day-time-capsule`
+- `ui.hud.management-launcher`
+- `ui.hud.progress-bar`
+- `ui.hud.ranch-name-plate`
+- `ui.hud.resource-badge`
+- `ui.hud.resource-ribbon`
+- `ui.hud.simulation-mode-indicator`
+- `ui.hud.status-chip`
+- `ui.hud.time-controls`
+- `ui.tab.active`
+- `ui.tab.disabled`
+- `ui.tab.hover`
+- `ui.tab.inactive`
+- `vehicle.pickup.ne.drive`
+- `vehicle.pickup.nw.drive`
+- `vehicle.pickup.se.drive`
+- `vehicle.pickup.seed.ne`
+- `vehicle.pickup.seed.nw`
+- `vehicle.pickup.seed.se`
+- `vehicle.pickup.seed.sw`
+- `vehicle.pickup.sw.drive`
+- `vehicle.tractor.ne.drive`
+- `vehicle.tractor.nw.drive`
+- `vehicle.tractor.se.drive`
+- `vehicle.tractor.seed.ne`
+- `vehicle.tractor.seed.nw`
+- `vehicle.tractor.seed.se`
+- `vehicle.tractor.seed.sw`
+- `vehicle.tractor.sw.drive`
+- `worker.capataz.ne.blocked`
+- `worker.capataz.ne.carry`
+- `worker.capataz.ne.complete-task`
+- `worker.capataz.ne.drive`
+- `worker.capataz.ne.enter-vehicle`
+- `worker.capataz.ne.fill-feeder`
+- `worker.capataz.ne.fill-trough`
+- `worker.capataz.ne.idle`
+- `worker.capataz.ne.inspect`
+- `worker.capataz.ne.low-energy`
+- `worker.capataz.ne.operate-chute`
+- `worker.capataz.ne.point-prioritize`
+- `worker.capataz.ne.repair`
+- `worker.capataz.ne.vaccinate-treat`
+- `worker.capataz.ne.walk`
+- `worker.capataz.nw.blocked`
+- `worker.capataz.nw.carry`
+- `worker.capataz.nw.complete-task`
+- `worker.capataz.nw.drive`
+- `worker.capataz.nw.enter-vehicle`
+- `worker.capataz.nw.fill-feeder`
+- `worker.capataz.nw.fill-trough`
+- `worker.capataz.nw.idle`
+- `worker.capataz.nw.inspect`
+- `worker.capataz.nw.low-energy`
+- `worker.capataz.nw.operate-chute`
+- `worker.capataz.nw.point-prioritize`
+- `worker.capataz.nw.repair`
+- `worker.capataz.nw.vaccinate-treat`
+- `worker.capataz.nw.walk`
+- `worker.capataz.portrait.alert`
+- `worker.capataz.portrait.neutral`
+- `worker.capataz.portrait.success`
+- `worker.capataz.portrait.tired`
+- `worker.capataz.portrait.working`
+- `worker.capataz.se.blocked`
+- `worker.capataz.se.carry`
+- `worker.capataz.se.complete-task`
+- `worker.capataz.se.drive`
+- `worker.capataz.se.enter-vehicle`
+- `worker.capataz.se.fill-feeder`
+- `worker.capataz.se.fill-trough`
+- `worker.capataz.se.idle`
+- `worker.capataz.se.inspect`
+- `worker.capataz.se.low-energy`
+- `worker.capataz.se.operate-chute`
+- `worker.capataz.se.point-prioritize`
+- `worker.capataz.se.repair`
+- `worker.capataz.se.vaccinate-treat`
+- `worker.capataz.se.walk`
+- `worker.capataz.seed.ne`
+- `worker.capataz.seed.nw`
+- `worker.capataz.seed.se`
+- `worker.capataz.seed.sw`
+- `worker.capataz.sw.blocked`
+- `worker.capataz.sw.carry`
+- `worker.capataz.sw.complete-task`
+- `worker.capataz.sw.drive`
+- `worker.capataz.sw.enter-vehicle`
+- `worker.capataz.sw.fill-feeder`
+- `worker.capataz.sw.fill-trough`
+- `worker.capataz.sw.idle`
+- `worker.capataz.sw.inspect`
+- `worker.capataz.sw.low-energy`
+- `worker.capataz.sw.operate-chute`
+- `worker.capataz.sw.point-prioritize`
+- `worker.capataz.sw.repair`
+- `worker.capataz.sw.vaccinate-treat`
+- `worker.capataz.sw.walk`
+- `worker.mano-derecha.ne.blocked`
+- `worker.mano-derecha.ne.carry`
+- `worker.mano-derecha.ne.complete-task`
+- `worker.mano-derecha.ne.drive`
+- `worker.mano-derecha.ne.enter-vehicle`
+- `worker.mano-derecha.ne.fill-feeder`
+- `worker.mano-derecha.ne.fill-trough`
+- `worker.mano-derecha.ne.idle`
+- `worker.mano-derecha.ne.low-energy`
+- `worker.mano-derecha.ne.operate-chute`
+- `worker.mano-derecha.ne.repair`
+- `worker.mano-derecha.ne.vaccinate-treat`
+- `worker.mano-derecha.ne.walk`
+- `worker.mano-derecha.nw.blocked`
+- `worker.mano-derecha.nw.carry`
+- `worker.mano-derecha.nw.complete-task`
+- `worker.mano-derecha.nw.drive`
+- `worker.mano-derecha.nw.enter-vehicle`
+- `worker.mano-derecha.nw.fill-feeder`
+- `worker.mano-derecha.nw.fill-trough`
+- `worker.mano-derecha.nw.idle`
+- `worker.mano-derecha.nw.low-energy`
+- `worker.mano-derecha.nw.operate-chute`
+- `worker.mano-derecha.nw.repair`
+- `worker.mano-derecha.nw.vaccinate-treat`
+- `worker.mano-derecha.nw.walk`
+- `worker.mano-derecha.portrait.alert`
+- `worker.mano-derecha.portrait.neutral`
+- `worker.mano-derecha.portrait.success`
+- `worker.mano-derecha.portrait.tired`
+- `worker.mano-derecha.portrait.working`
+- `worker.mano-derecha.se.blocked`
+- `worker.mano-derecha.se.carry`
+- `worker.mano-derecha.se.complete-task`
+- `worker.mano-derecha.se.drive`
+- `worker.mano-derecha.se.enter-vehicle`
+- `worker.mano-derecha.se.fill-feeder`
+- `worker.mano-derecha.se.fill-trough`
+- `worker.mano-derecha.se.idle`
+- `worker.mano-derecha.se.low-energy`
+- `worker.mano-derecha.se.operate-chute`
+- `worker.mano-derecha.se.repair`
+- `worker.mano-derecha.se.vaccinate-treat`
+- `worker.mano-derecha.se.walk`
+- `worker.mano-derecha.seed.ne`
+- `worker.mano-derecha.seed.nw`
+- `worker.mano-derecha.seed.se`
+- `worker.mano-derecha.seed.sw`
+- `worker.mano-derecha.sw.blocked`
+- `worker.mano-derecha.sw.carry`
+- `worker.mano-derecha.sw.complete-task`
+- `worker.mano-derecha.sw.drive`
+- `worker.mano-derecha.sw.enter-vehicle`
+- `worker.mano-derecha.sw.fill-feeder`
+- `worker.mano-derecha.sw.fill-trough`
+- `worker.mano-derecha.sw.idle`
+- `worker.mano-derecha.sw.low-energy`
+- `worker.mano-derecha.sw.operate-chute`
+- `worker.mano-derecha.sw.repair`
+- `worker.mano-derecha.sw.vaccinate-treat`
+- `worker.mano-derecha.sw.walk`
+
+## Rejected revisions
+
+- `cattle.steer.seed.neutral.rejected-r001`
+
+## Missing required source files
+
+- None
+
+## Broken runtime paths
+
+- None

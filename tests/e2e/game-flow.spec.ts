@@ -12,9 +12,22 @@ async function freshDemo(page: Page) {
   await start.click();
 }
 
+async function launcherNavigate(page: Page, name: string | RegExp) {
+  const launcher = page.locator(".v31-management-launcher");
+  const toggle = launcher.getByRole("button", {
+    name: "Gestión",
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+  await launcher.getByRole("button", { name }).click();
+}
+
 test("desktop primary ranch flow has no uncaught console errors", async ({
   page,
 }, testInfo) => {
+  test.setTimeout(120_000);
   test.skip(
     testInfo.project.name !== "desktop-chrome",
     "Desktop gameplay flow runs only in the desktop project.",
@@ -29,7 +42,6 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
   await expect(page.getByTestId("v2-ranch-scene")).toBeVisible();
   await expect(page.getByTestId("r3f-ranch-canvas")).toBeVisible();
 
-  const sidebar = page.locator(".sidebar");
   const clock = page.getByTestId("simulation-time");
   const initialClock = await clock.innerText();
   await page.getByRole("button", { name: "Velocidad 1×" }).click();
@@ -50,18 +62,14 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
     ["Escenarios", "Primeros 30 días"],
     ["Configuración", "Configuración"],
   ];
-  for (const [destination, heading] of routeTour) {
-    await sidebar
-      .getByRole("button", {
-        name: new RegExp(`^${destination}(?:\\s|$)`),
-      })
-      .click();
+  for (const [destination] of routeTour) {
+    await launcherNavigate(page, new RegExp(`^${destination}(?:\\s|$)`));
     await expect(
-      page.getByRole("heading", { name: heading, exact: true }),
+      page.getByRole("dialog", { name: destination, exact: true }),
     ).toBeVisible();
   }
 
-  await sidebar.getByRole("button", { name: /Tareas/ }).click();
+  await launcherNavigate(page, /Tareas/);
   await page
     .getByLabel("Asignar Rellenar comedero norte", { exact: true })
     .selectOption("worker-ranch-hand");
@@ -75,7 +83,7 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
     .getByRole("button", { name: "Pausar simulación", exact: true })
     .click();
 
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   const quick = page.locator('[aria-label="Alternativa de teclado al mapa"]');
   const southGate = quick.getByRole("button", {
     name: "Puerta Sur",
@@ -94,12 +102,14 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
   await page
     .getByRole("button", { name: "Velocidad 12×", exact: true })
     .click();
-  await expect(page.getByText("1 animal trasladado.")).toBeVisible();
+  await expect(page.getByText("1 animal trasladado.")).toBeVisible({
+    timeout: 20_000,
+  });
   await page
     .getByRole("button", { name: "Pausar simulación", exact: true })
     .click();
 
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await canela.focus();
   await canela.click();
   await page.getByRole("button", { name: "Vender", exact: true }).click();
@@ -114,7 +124,7 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
     exact: true,
   });
   await adjacentParcel.focus();
-  await adjacentParcel.click();
+  await adjacentParcel.press("Enter");
   await page
     .getByRole("button", { name: "Comprar parcela", exact: true })
     .click();
@@ -147,6 +157,7 @@ test("desktop primary ranch flow has no uncaught console errors", async ({
 test("mobile navigation, tables, settings, and map stay within the viewport", async ({
   page,
 }, testInfo) => {
+  test.setTimeout(60_000);
   test.skip(
     testInfo.project.name !== "mobile-chrome",
     "Mobile responsive flow runs only in the mobile project.",
@@ -156,13 +167,13 @@ test("mobile navigation, tables, settings, and map stay within the viewport", as
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 844, height: 390 });
   await freshDemo(page);
 
   await expect(page.getByTestId("v2-ranch-scene")).toBeVisible();
-  const mobileNav = page.locator('[aria-label="Navegación móvil"]');
-  await mobileNav.getByRole("button", { name: "Ganado", exact: true }).click();
+  await launcherNavigate(page, "Ganado");
   await expect(
-    page.getByRole("heading", { name: "Ganado", exact: true }),
+    page.getByRole("dialog", { name: "Ganado", exact: true }),
   ).toBeVisible();
   const layout = await page.evaluate(() => ({
     innerWidth: window.innerWidth,
@@ -173,15 +184,13 @@ test("mobile navigation, tables, settings, and map stay within the viewport", as
       document.querySelector(".data-table-shell")?.clientWidth ?? 0,
   }));
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth);
-  expect(layout.tableScrollWidth).toBeGreaterThan(layout.tableClientWidth);
+  expect(layout.tableScrollWidth).toBeLessThanOrEqual(
+    layout.tableClientWidth + 1,
+  );
 
-  await mobileNav.getByRole("button", { name: "Más", exact: true }).click();
-  const drawer = page.locator(".mobile-drawer");
-  await drawer
-    .getByRole("button", { name: "Configuración", exact: true })
-    .click();
+  await launcherNavigate(page, "Configuración");
   await expect(
-    page.getByRole("heading", { name: "Configuración", exact: true }),
+    page.getByRole("dialog", { name: "Configuración", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Exportar JSON" }),

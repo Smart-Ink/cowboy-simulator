@@ -1,17 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  Compass,
-  Crosshair,
-  Grid3X3,
-  RotateCcw,
-  RotateCw,
-  Route,
-  TriangleAlert,
-} from "lucide-react";
+import { Crosshair, Grid3X3, Route, TriangleAlert } from "lucide-react";
 import {
   Component,
+  Suspense,
   type ErrorInfo,
   type ReactNode,
   useEffect,
@@ -38,6 +31,7 @@ import {
   CorralSigns,
   FenceInstances,
   ParcelTerrain,
+  RanchGroundDetails,
   RanchProps,
   RanchVegetation,
 } from "@/src/scene/entities/Terrain";
@@ -249,14 +243,13 @@ function RanchWorld({
       />
       <group onClick={(event) => event.stopPropagation()}>
         <ParcelTerrain
-          parcels={
-            showParcelGrid
-              ? model.parcels
-              : model.parcels.filter(
-                  (parcel) => parcel.owned || parcel.purchasable,
-                )
-          }
+          parcels={model.parcels}
+          showBoundaries={showParcelGrid || buildPreview.active}
           onSelect={(id) => onSelect({ kind: "parcel", id })}
+        />
+        <RanchGroundDetails
+          structures={model.structures}
+          quality={quality.vegetation}
         />
         <RanchVegetation parcels={model.parcels} quality={quality.vegetation} />
         <FenceInstances fences={model.fences} />
@@ -280,6 +273,10 @@ function RanchWorld({
           <CattleEntity
             key={animal.id}
             animal={animal}
+            cameraRotation={cameraRotation}
+            paused={game.clock.speed === 0}
+            reducedMotion={reducedMotion}
+            quality={quality.resolved}
             onSelect={() => onSelect({ kind: "animal", id: animal.id })}
           />
         ))}
@@ -287,6 +284,10 @@ function RanchWorld({
           <WorkerEntity
             key={worker.id}
             worker={worker}
+            cameraRotation={cameraRotation}
+            paused={game.clock.speed === 0}
+            reducedMotion={reducedMotion}
+            quality={quality.resolved}
             onSelect={() => onSelect({ kind: "worker", id: worker.id })}
           />
         ))}
@@ -294,6 +295,10 @@ function RanchWorld({
           <VehicleEntity
             key={equipment.id}
             equipment={equipment}
+            cameraRotation={cameraRotation}
+            paused={game.clock.speed === 0}
+            reducedMotion={reducedMotion}
+            quality={quality.resolved}
             onSelect={() => onSelect({ kind: "equipment", id: equipment.id })}
           />
         ))}
@@ -317,7 +322,7 @@ function RanchWorld({
         receiveShadow
       >
         <planeGeometry args={[42, 34]} />
-        <meshStandardMaterial color="#7c684d" roughness={1} />
+        <meshStandardMaterial color="#a78f65" roughness={1} />
       </mesh>
     </>
   );
@@ -338,14 +343,14 @@ export function RanchScene({
   onSelect(selection: Selection): void;
   onClear(): void;
 }) {
-  const [rotation, setRotation] = useState<0 | 1 | 2 | 3>(0);
+  const rotation = 0 as const;
   const [resetToken, setResetToken] = useState(0);
   const [webGlError, setWebGlError] = useState<string | null>(null);
   const [cameraStats, setCameraStats] = useState<CameraStats | null>(null);
   const [perfStats, setPerfStats] = useState<PerfStats | null>(null);
   const [debugOpen, setDebugOpen] = useState(false);
   const [showPaths, setShowPaths] = useState(true);
-  const [showParcelGrid, setShowParcelGrid] = useState(true);
+  const [showParcelGrid, setShowParcelGrid] = useState(false);
   const [showNavGrid, setShowNavGrid] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(1_440);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -403,6 +408,8 @@ export function RanchScene({
     <div
       className="v2-scene-shell"
       data-quality={quality.resolved}
+      data-input-locked={inputLocked ? "true" : "false"}
+      data-v3-scene="sprites"
       data-testid="v2-ranch-scene"
     >
       <SceneBoundary fallback={fallback}>
@@ -419,23 +426,25 @@ export function RanchScene({
           onCreated={({ gl }) => setRenderer(gl)}
           onPointerMissed={onClear}
         >
-          <RanchWorld
-            game={game}
-            selection={selection}
-            buildPreview={buildPreview}
-            cameraRotation={rotation}
-            resetToken={resetToken}
-            inputLocked={inputLocked}
-            reducedMotion={reducedMotion}
-            showPaths={showPaths}
-            showParcelGrid={showParcelGrid}
-            quality={quality}
-            onSelect={onSelect}
-            onClear={onClear}
-            onCameraStats={setCameraStats}
-            onPerfStats={setPerfStats}
-            onWebGlError={setWebGlError}
-          />
+          <Suspense fallback={null}>
+            <RanchWorld
+              game={game}
+              selection={selection}
+              buildPreview={buildPreview}
+              cameraRotation={rotation}
+              resetToken={resetToken}
+              inputLocked={inputLocked}
+              reducedMotion={reducedMotion}
+              showPaths={showPaths}
+              showParcelGrid={showParcelGrid}
+              quality={quality}
+              onSelect={onSelect}
+              onClear={onClear}
+              onCameraStats={setCameraStats}
+              onPerfStats={setPerfStats}
+              onWebGlError={setWebGlError}
+            />
+          </Suspense>
           {showNavGrid ? (
             <gridHelper
               args={[24, 12, "#3a9b96", "#6a604e"]}
@@ -445,16 +454,11 @@ export function RanchScene({
           ) : null}
         </Canvas>
       </SceneBoundary>
-      <div className="scene-camera-controls" aria-label="Cámara del rancho">
-        <button
-          type="button"
-          aria-label="Girar cámara a la izquierda"
-          onClick={() =>
-            setRotation((current) => ((current + 3) % 4) as 0 | 1 | 2 | 3)
-          }
-        >
-          <RotateCcw />
-        </button>
+      <div
+        className="scene-camera-controls"
+        aria-label="Cámara del rancho"
+        data-hud-slot="camera"
+      >
         <button
           type="button"
           aria-label="Centrar cámara"
@@ -462,18 +466,6 @@ export function RanchScene({
         >
           <Crosshair />
         </button>
-        <button
-          type="button"
-          aria-label="Girar cámara a la derecha"
-          onClick={() =>
-            setRotation((current) => ((current + 1) % 4) as 0 | 1 | 2 | 3)
-          }
-        >
-          <RotateCw />
-        </button>
-        <span>
-          <Compass /> {rotation * 90}°
-        </span>
       </div>
       {process.env.NODE_ENV !== "production" ? (
         <>
@@ -566,8 +558,7 @@ export function RanchScene({
         </>
       ) : null}
       <div className="scene-help">
-        Arrastra para mover · Rueda o pellizca para acercar · Gira en pasos de
-        90°
+        Arrastra para mover · Rueda o pellizca para acercar
       </div>
     </div>
   );

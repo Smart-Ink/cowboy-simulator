@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/assets/integrate-v3-user-assets.mjs",
+  "approvalContext": "Approved for Cowboy Simulator integration by the user on 2026-07-29.",
+  "assets": [
+    {
+      "assetId": "branding.ranch-crest",
+      "runtimePath": "/assets/v3/user/branding/v3_branding_ranch-crest_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/branding/v3_branding_ranch-crest_r001.png",
+      "sha256": "618c8727d0489ae4b6a7d9994bd70a9eac52f89753858b6e3433a70c445dbf85",
+      "kind": "branding-mark",
+      "dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "coverage": "hud-and-ranch-branding"
+    },
+    {
+      "assetId": "ui.frame.primary-overlay",
+      "runtimePath": "/assets/v3/user/ui/v3_ui_primary-overlay_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/ui/v3_ui_primary-overlay_r001.png",
+      "sha256": "18dd7a1079ed8bc5834d67407c86972c0e0563f519cf941717c67fb61c04ef9e",
+      "kind": "nine-slice-frame",
+      "dimensions": {
+        "width": 1536,
+        "height": 1024
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "coverage": "primary-management-window",
+      "slice": {
+        "left": 190,
+        "top": 170,
+        "right": 190,
+        "bottom": 160
+      },
+      "safePadding": {
+        "left": 215,
+        "top": 190,
+        "right": 215,
+        "bottom": 185
+      }
+    },
+    {
+      "assetId": "worker.capataz.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/workers/v3_worker_capataz_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/workers/v3_worker_capataz_neutral_r001.png",
+      "sha256": "b95397db8ec76170c78338c04ec46c4d2e5c5280d32546dbf65ccfabc0f5ec3f",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "worker.mano-derecha.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/workers/v3_worker_mano-derecha_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/workers/v3_worker_mano-derecha_neutral_r001.png",
+      "sha256": "c87b6a75adc4a4bf26937d0109d7599c49860b6e616d1d2117bac175ddfe2278",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.bull.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_bull_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_bull_neutral_r001.png",
+      "sha256": "bd71dba3267e8be077f880d2d75b426ce915bf859f2b957504c9797932cfbe4c",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.cow.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_cow_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_cow_neutral_r001.png",
+      "sha256": "d34f05f2db632dc6073f8380895093faad7849f4286e89929e44062cd5905c58",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.female-calf.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_female-calf_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_female-calf_neutral_r001.png",
+      "sha256": "af1073e57d7d4c085ce1f90e58020d3323b37fa5393f2b791b6f1e291e20a5d8",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.heifer.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_heifer_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_heifer_neutral_r001.png",
+      "sha256": "b45d2f2f9fadf3002f7cad37875f2704f2816cd4d659fb49f7bbee6a51734cbe",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.male-calf.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_male-calf_neutral_r001.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_male-calf_neutral_r001.png",
+      "sha256": "b848054b25cd41acf82ba88194f1d650441002d604a89057e0191c413dfd5f2d",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    },
+    {
+      "assetId": "cattle.steer.seed.neutral",
+      "runtimePath": "/assets/v3/user/sprites/cattle/v3_cattle_steer_neutral_r002.png",
+      "status": "runtime-ready",
+      "approvalStatus": "approved",
+      "source": "user",
+      "sourcePath": "cowboy-simulator-v3-assets/source/sprites/cattle/v3_cattle_steer_neutral_r002.png",
+      "sha256": "52b8653798e97e745c2813fffc4f6137fbd43f7efb4a59433b20de5cac7e6db5",
+      "kind": "neutral-sprite",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "coverage": "neutral-idle"
+    }
+  ]
+}

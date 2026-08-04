@@ -40,6 +40,29 @@ async function waitForServer(server) {
   );
 }
 
+async function warmServer() {
+  const deadline = Date.now() + 60_000;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch("http://localhost:3000/");
+      if (response.ok) {
+        await response.arrayBuffer();
+        return;
+      }
+      lastError = new Error(`Warmup returned HTTP ${response.status}.`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+  }
+  throw new Error(
+    `Timed out warming the browser-test route.${
+      lastError instanceof Error ? ` ${lastError.message}` : ""
+    }`,
+  );
+}
+
 function stopServerTree(server) {
   if (!server?.pid || server.exitCode !== null) return;
   server.kill("SIGTERM");
@@ -78,6 +101,7 @@ try {
     );
     await waitForServer(server);
   }
+  await warmServer();
 
   const result = await new Promise((resolveResult, rejectResult) => {
     const playwright = spawn(

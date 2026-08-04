@@ -1,10 +1,10 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
-import type { ThreeEvent } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import { MathUtils, type Group } from "three";
+import type { Group } from "three";
+import { V3_FACADE_PATHS } from "@/src/assets/fallbacks/v3-fallbacks";
 import type { BuildableStructureType, Structure } from "@/src/domain/types";
 import type {
   BuildPreview,
@@ -14,20 +14,10 @@ import type {
 } from "@/src/scene/types";
 import {
   FRONTIER_COLORS,
-  SelectionRing,
   StatusMarker,
 } from "@/src/scene/effects/SceneEffects";
-
-function click(event: ThreeEvent<MouseEvent>, callback: () => void) {
-  event.stopPropagation();
-  callback();
-}
-
-function materialColor(condition: number, normal: string) {
-  if (condition < 35) return FRONTIER_COLORS.danger;
-  if (condition < 65) return FRONTIER_COLORS.amber;
-  return normal;
-}
+import { WorldFacade } from "@/src/scene/sprites/WorldFacade";
+import { gateVisualVariant } from "@/src/scene/sprites/variants";
 
 function Warehouse({ fillRatio }: { fillRatio: number }) {
   const sacks = Math.max(2, Math.round(fillRatio * 7));
@@ -362,26 +352,37 @@ export function StructureEntity({
   structure: SceneStructure;
   onSelect(): void;
 }) {
+  const worldSize: Record<SceneStructure["type"], readonly [number, number]> = {
+    feed_warehouse: [3.8, 3.25],
+    water_tank: [2.6, 3],
+    feeder: [2.5, 1.75],
+    trough: [2.4, 1.7],
+    squeeze_chute: [2.45, 2.45],
+    cattle_alley: [2.5, 2.4],
+    corral_extension: [2.7, 2.35],
+  };
   return (
-    <group
-      position={[
-        structure.position.x,
-        structure.position.y,
-        structure.position.z,
-      ]}
-      onClick={(event) => click(event, onSelect)}
-    >
-      <group
-        scale={structure.condition < 40 ? [1, 0.92, 1] : 1}
-        rotation={[0, 0, structure.condition < 35 ? -0.045 : 0]}
-      >
-        <StructureShape type={structure.type} fillRatio={structure.fillRatio} />
-      </group>
-      {structure.selected ? <SelectionRing radius={0.92} /> : null}
+    <>
+      <WorldFacade
+        runtimePath={V3_FACADE_PATHS[structure.type]}
+        assetId={`structure.${structure.type}.fallback`}
+        position={structure.position}
+        worldSize={worldSize[structure.type]}
+        label={structure.name}
+        selected={structure.selected}
+        fillRatio={
+          ["feeder", "trough", "water_tank", "feed_warehouse"].includes(
+            structure.type,
+          )
+            ? structure.fillRatio
+            : undefined
+        }
+        onSelect={onSelect}
+      />
       {structure.condition < 50 ? (
-        <StatusMarker position={{ x: 0, y: 0, z: 0 }} label="!" tone="alert" />
+        <StatusMarker position={structure.position} label="!" tone="alert" />
       ) : null}
-    </group>
+    </>
   );
 }
 
@@ -392,79 +393,26 @@ export function GateEntity({
   gate: SceneGate;
   onSelect(): void;
 }) {
-  const leaf = useRef<Group>(null);
-  useFrame((_, delta) => {
-    if (!leaf.current) return;
-    const target = gate.isOpen ? -Math.PI / 2 : 0;
-    leaf.current.rotation.y = MathUtils.damp(
-      leaf.current.rotation.y,
-      target,
-      6,
-      delta,
-    );
-  });
-  const color = materialColor(gate.condition, FRONTIER_COLORS.steel);
+  const variant = gateVisualVariant(gate);
   return (
-    <group
-      position={[gate.position.x, gate.position.y, gate.position.z]}
-      onClick={(event) => click(event, onSelect)}
-    >
-      {[-0.74, 0.74].map((x) => (
-        <mesh key={x} position={[x, 0.58, 0]} castShadow>
-          <cylinderGeometry args={[0.08, 0.1, 1.16, 8]} />
-          <meshStandardMaterial
-            color={FRONTIER_COLORS.charcoal}
-            roughness={0.66}
-          />
-        </mesh>
-      ))}
-      <group
-        ref={leaf}
-        position={[-0.68, 0, 0]}
-        rotation={[
-          0,
-          gate.isOpen ? -Math.PI / 2 : 0,
-          gate.condition < 35 ? -0.08 : 0,
-        ]}
-      >
-        <group position={[0.68, 0, 0]}>
-          {[0.34, 0.67, 0.98].map((height) => (
-            <RoundedBox
-              key={height}
-              args={[1.32, 0.07, 0.08]}
-              radius={0.025}
-              smoothness={2}
-              position={[0, height, 0]}
-              castShadow
-            >
-              <meshStandardMaterial
-                color={color}
-                metalness={0.52}
-                roughness={0.42}
-              />
-            </RoundedBox>
-          ))}
-          {[-0.6, 0.6].map((x) => (
-            <mesh key={x} position={[x, 0.66, 0]} castShadow>
-              <cylinderGeometry args={[0.04, 0.04, 0.72, 7]} />
-              <meshStandardMaterial
-                color={color}
-                metalness={0.52}
-                roughness={0.42}
-              />
-            </mesh>
-          ))}
-        </group>
-      </group>
-      {gate.selected ? <SelectionRing radius={0.92} /> : null}
+    <>
+      <WorldFacade
+        runtimePath={V3_FACADE_PATHS[`gate-${variant}`]}
+        assetId={`structure.gate-${variant}.fallback`}
+        position={gate.position}
+        worldSize={[2.2, 2.1]}
+        label={gate.name}
+        selected={gate.selected}
+        onSelect={onSelect}
+      />
       {!gate.isOpen || gate.condition < 45 ? (
         <StatusMarker
-          position={{ x: 0, y: 0, z: 0 }}
+          position={gate.position}
           label={gate.condition < 45 ? "!" : "X"}
           tone={gate.condition < 45 ? "alert" : "task"}
         />
       ) : null}
-    </group>
+    </>
   );
 }
 
@@ -486,41 +434,63 @@ export function BuildGhost({
   const color = preview.valid
     ? FRONTIER_COLORS.success
     : FRONTIER_COLORS.danger;
+  const facadeType =
+    preview.type === "gate"
+      ? "gate-closed"
+      : previewStructureType(preview.type);
+  const facadeSize: Record<string, readonly [number, number]> = {
+    feeder: [2.5, 1.75],
+    trough: [2.4, 1.7],
+    corral_extension: [2.7, 2.35],
+    water_tank: [2.6, 3],
+    feed_warehouse: [3.8, 3.25],
+    "gate-closed": [2.2, 2.1],
+  };
   return (
-    <group
-      position={[position.x, position.y + 0.05, position.z]}
-      rotation={[0, preview.rotation * (Math.PI / 2), 0]}
-      raycast={() => null}
-    >
-      <group scale={0.92}>
-        {preview.type === "gate" ? (
-          <CorralExtension />
-        ) : (
-          <StructureShape
-            type={previewStructureType(preview.type)}
-            fillRatio={0.5}
+    <>
+      <WorldFacade
+        runtimePath={V3_FACADE_PATHS[facadeType]}
+        assetId={`structure.${facadeType}.fallback`}
+        position={{ ...position, y: position.y + 0.08 }}
+        worldSize={facadeSize[facadeType]}
+        opacity={0.78}
+        contactShadow={false}
+      />
+      <group
+        position={[position.x, position.y + 0.05, position.z]}
+        rotation={[0, preview.rotation * (Math.PI / 2), 0]}
+        raycast={() => null}
+      >
+        <group scale={0.55}>
+          {preview.type === "gate" ? (
+            <CorralExtension />
+          ) : (
+            <StructureShape
+              type={previewStructureType(preview.type)}
+              fillRatio={0.5}
+            />
+          )}
+        </group>
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.86, 1.86]} />
+          <meshBasicMaterial
+            color={color}
+            transparent
+            opacity={0.34}
+            depthWrite={false}
           />
-        )}
+        </mesh>
+        <mesh position={[0, 0.5, 0]} scale={[1.05, 1.05, 1.05]}>
+          <boxGeometry args={[1.8, 1.12, 1.8]} />
+          <meshBasicMaterial
+            color={color}
+            transparent
+            opacity={0.12}
+            wireframe
+            depthWrite={false}
+          />
+        </mesh>
       </group>
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1.86, 1.86]} />
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={0.34}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh position={[0, 0.5, 0]} scale={[1.05, 1.05, 1.05]}>
-        <boxGeometry args={[1.8, 1.12, 1.8]} />
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={0.12}
-          wireframe
-          depthWrite={false}
-        />
-      </mesh>
-    </group>
+    </>
   );
 }

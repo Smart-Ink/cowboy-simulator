@@ -313,9 +313,9 @@ export function DayNightLighting({
   shadowSize: number;
 }) {
   const daylight = Math.max(0.18, Math.sin(((hour - 5) / 14) * Math.PI));
-  const warm = new Color("#ffd6a0").lerp(new Color("#fff4da"), daylight);
-  const sky = new Color("#24354a").lerp(new Color("#8fc3d0"), daylight);
-  const ground = new Color("#5d5141").lerp(new Color("#b58d5e"), daylight);
+  const warm = new Color("#f4ba79").lerp(new Color("#fff0d0"), daylight);
+  const sky = new Color("#334a55").lerp(new Color("#9bc7c7"), daylight);
+  const ground = new Color("#6f604c").lerp(new Color("#c0a377"), daylight);
   return (
     <>
       <color attach="background" args={[sky]} />
@@ -323,12 +323,12 @@ export function DayNightLighting({
       <hemisphereLight
         color={sky}
         groundColor={ground}
-        intensity={0.7 + daylight * 0.55}
+        intensity={0.82 + daylight * 0.48}
       />
       <directionalLight
         color={warm}
         position={[8 - hour * 0.22, 13, 6]}
-        intensity={0.8 + daylight * 1.5}
+        intensity={0.72 + daylight * 1.28}
         castShadow={shadows}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
@@ -338,6 +338,9 @@ export function DayNightLighting({
         shadow-camera-right={18}
         shadow-camera-top={18}
         shadow-camera-bottom={-18}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.025}
+        shadow-radius={3}
       />
     </>
   );

@@ -1,0 +1,21 @@
+{
+  "assetId": "ui.frame.primary-overlay",
+  "sourceDimensions": {
+    "width": 1536,
+    "height": 1024
+  },
+  "slice": {
+    "left": 190,
+    "top": 170,
+    "right": 190,
+    "bottom": 160
+  },
+  "safePadding": {
+    "left": 215,
+    "top": 190,
+    "right": 215,
+    "bottom": 185
+  },
+  "measuredFor": "CSS border-image",
+  "approvalContext": "Approved for Cowboy Simulator integration by the user on 2026-07-29."
+}

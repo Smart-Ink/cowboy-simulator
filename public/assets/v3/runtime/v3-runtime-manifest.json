@@ -1,0 +1,547 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/assets/generate-v3-fallbacks.mjs",
+  "artDirection": "Modern Frontier Illustrated compatible fallback",
+  "assets": [
+    {
+      "assetId": "worker.capataz.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/worker-capataz-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 3840
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "inspect",
+        "point-prioritize",
+        "carry",
+        "fill-feeder",
+        "fill-trough",
+        "repair",
+        "vaccinate-treat",
+        "operate-chute",
+        "enter-vehicle",
+        "drive",
+        "complete-task",
+        "blocked",
+        "low-energy"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "worker.mano-derecha.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/worker-mano-derecha-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 3840
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "inspect",
+        "point-prioritize",
+        "carry",
+        "fill-feeder",
+        "fill-trough",
+        "repair",
+        "vaccinate-treat",
+        "operate-chute",
+        "enter-vehicle",
+        "drive",
+        "complete-task",
+        "blocked",
+        "low-energy"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.female-calf.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-female-calf-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.male-calf.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-male-calf-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.heifer.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-heifer-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.steer.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-steer-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.cow.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-cow-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "cattle.bull.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/cattle-bull-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 1792
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "eat",
+        "drink",
+        "rest",
+        "stressed",
+        "chute-inspection-idle"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "vehicle.tractor.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/vehicle-tractor-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 512
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "drive"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "vehicle.pickup.fallback-atlas",
+      "kind": "sprite-atlas",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/sprites/vehicle-pickup-atlas.svg",
+      "dimensions": {
+        "width": 4096,
+        "height": 512
+      },
+      "frame": {
+        "width": 256,
+        "height": 256,
+        "columns": 16
+      },
+      "directions": [
+        "ne",
+        "se",
+        "sw",
+        "nw"
+      ],
+      "clips": [
+        "idle",
+        "drive"
+      ],
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.feed-warehouse.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/feed-warehouse.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.water-tank.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/water-tank.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.feeder.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/feeder.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.trough.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/trough.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.cattle-alley.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/cattle-alley.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.squeeze-chute.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/squeeze-chute.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.corral-extension.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/corral-extension.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.gate-open.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/gate-open.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.gate-closed.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/gate-closed.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.gate-damaged.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/gate-damaged.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "structure.gate-repaired.fallback",
+      "kind": "world-sprite",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/structures/gate-repaired.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "assetId": "branding.ranch-crest.fallback",
+      "kind": "ui-svg",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/ui/ranch-crest.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "assetId": "ui.frame.primary-overlay.fallback",
+      "kind": "nine-slice-svg",
+      "source": "fallback",
+      "runtimePath": "/assets/v3/runtime/ui/window-frame.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "slice": {
+        "left": 72,
+        "top": 72,
+        "right": 72,
+        "bottom": 72
+      },
+      "safePadding": {
+        "left": 88,
+        "top": 88,
+        "right": 88,
+        "bottom": 88
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    }
+  ]
+}

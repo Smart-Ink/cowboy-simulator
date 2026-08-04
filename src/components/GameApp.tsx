@@ -8,6 +8,8 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   CircleDollarSign,
   Cloud,
   Cog,
@@ -37,12 +39,14 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import {
   type ChangeEvent,
   type ComponentType,
   type FormEvent,
   type SVGProps,
   useEffect,
+  useCallback,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -66,6 +70,24 @@ import { es } from "@/src/i18n/es";
 import { isSaleReady } from "@/src/simulation/engine";
 import { useGameStore } from "@/src/state/game-store";
 import { useAudioController } from "@/src/state/audio-controller";
+import { V3_UI_FALLBACKS } from "@/src/assets/fallbacks/v3-fallbacks";
+import { usePreferredV3AssetPath } from "@/src/assets/loaders/v3-assets";
+import {
+  GameTab,
+  GameFilterPopover,
+  GameWindow,
+  NotificationFrame,
+  ProgressBar as V3ProgressBar,
+  ResourceBadge,
+  StatusChip,
+} from "@/src/ui/windows/GameWindow";
+import { ContextualDock } from "@/src/ui/contextual/ContextualDock";
+import {
+  OrientationGate,
+  usePortraitOrientation,
+} from "@/src/ui/game-shell/OrientationGate";
+import { isPhoneDensity, useHudDensity } from "@/src/ui/game-shell/hud-density";
+import { HudLayoutDebug } from "@/src/ui/game-shell/HudLayoutDebug";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -81,7 +103,17 @@ const NAV_ITEMS: Array<{ key: RouteKey; icon: Icon }> = [
   { key: "settings", icon: Settings },
 ];
 
-const MOBILE_PRIMARY: RouteKey[] = ["ranch", "cattle", "tasks", "resources"];
+const INSPECTOR_KIND_LABEL: Record<Selection["kind"], string> = {
+  animal: "Animal",
+  corral: "Corral",
+  equipment: "Maquinaria",
+  gate: "Puerta",
+  parcel: "Parcela",
+  resource: "Recurso",
+  structure: "Estructura",
+  worker: "Trabajador",
+};
+
 const subscribeToHydration = () => () => undefined;
 
 const formatCurrency = (value: number, currency = "MXN") =>
@@ -118,29 +150,24 @@ function Metric({
   icon: Icon,
   tone,
   onClick,
+  className,
 }: {
   label: string;
   value: string;
   icon: Icon;
   tone?: "warning" | "critical";
   onClick?(): void;
+  className?: string;
 }) {
-  const content = (
-    <>
-      <Icon aria-hidden="true" />
-      <span>
-        <small>{label}</small>
-        <strong>{value}</strong>
-      </span>
-    </>
-  );
-  const className = `top-metric ${tone ? `top-metric--${tone}` : ""}`;
-  return onClick ? (
-    <button type="button" className={className} onClick={onClick}>
-      {content}
-    </button>
-  ) : (
-    <div className={className}>{content}</div>
+  return (
+    <ResourceBadge
+      label={label}
+      value={value}
+      icon={<Icon aria-hidden="true" />}
+      tone={tone ?? "normal"}
+      onClick={onClick}
+      className={className}
+    />
   );
 }
 
@@ -153,32 +180,7 @@ function ProgressBar({
   dangerHigh?: boolean;
   label: string;
 }) {
-  const tone = dangerHigh
-    ? value >= 70
-      ? "danger"
-      : value >= 45
-        ? "warning"
-        : "good"
-    : value < 35
-      ? "danger"
-      : value < 60
-        ? "warning"
-        : "good";
-  return (
-    <div
-      className="progress-track"
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(value)}
-    >
-      <span
-        className={`progress-fill progress-fill--${tone}`}
-        style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
-      />
-    </div>
-  );
+  return <V3ProgressBar value={value} label={label} dangerHigh={dangerHigh} />;
 }
 
 function SectionHeading({
@@ -207,11 +209,46 @@ function SectionHeading({
 function TimeControls({
   game,
   setSpeed,
+  compact,
 }: {
   game: GameState;
   setSpeed(speed: 0 | 1 | 4 | 12): void;
+  compact?: boolean;
 }) {
   const disabled = game.settings.activeDataMode === "real";
+  if (compact) {
+    const activeSpeed = game.clock.speed === 0 ? 1 : game.clock.speed;
+    const nextSpeed = activeSpeed === 1 ? 4 : activeSpeed === 4 ? 12 : 1;
+    return (
+      <div
+        className="time-controls time-controls--compact"
+        aria-label="Controles compactos del tiempo"
+      >
+        <button
+          type="button"
+          className={game.clock.speed === 0 ? "" : "active"}
+          onClick={() => setSpeed(game.clock.speed === 0 ? activeSpeed : 0)}
+          aria-label={
+            game.clock.speed === 0 ? "Reanudar simulación" : "Pausar simulación"
+          }
+        >
+          {game.clock.speed === 0 ? (
+            <Play aria-hidden="true" />
+          ) : (
+            <Pause aria-hidden="true" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSpeed(nextSpeed)}
+          disabled={disabled}
+          aria-label={`Cambiar velocidad; actual ${activeSpeed}×`}
+        >
+          {activeSpeed}×
+        </button>
+      </div>
+    );
+  }
   const controls: Array<{ speed: 0 | 1 | 4 | 12; label: string; icon?: Icon }> =
     [
       { speed: 0, label: "Pausa", icon: Pause },
@@ -259,7 +296,7 @@ function ForemanPanel({
     )
     .slice(0, 5);
   return (
-    <aside className="foreman-panel">
+    <aside className="foreman-panel" data-hud-slot="foreman">
       <details>
         <summary>
           <span className="avatar avatar--foreman">MH</span>
@@ -328,25 +365,51 @@ function Inspector({
     setConfirmSale,
   } = useGameStore();
   const mode = game.settings.activeDataMode;
-  if (!selection) {
+  const [collapsedSelectionKey, setCollapsedSelectionKey] = useState<
+    string | null
+  >(null);
+  if (!selection) return null;
+  const selectionKey = `${selection.kind}:${selection.id}`;
+  const collapsed = collapsedSelectionKey === selectionKey;
+
+  if (collapsed) {
     return (
-      <aside className="inspector empty-state">
-        <MapPinned aria-hidden="true" />
-        <strong>Selecciona una entidad</strong>
-        <span>El mapa y las listas comparten este inspector.</span>
+      <aside
+        className="inspector inspector--collapsed"
+        data-hud-slot="inspector"
+        aria-label="Inspector contraído"
+      >
+        <button
+          type="button"
+          onClick={() => setCollapsedSelectionKey(null)}
+          aria-label="Ampliar inspector"
+        >
+          <ChevronLeft aria-hidden="true" />
+          <span>{INSPECTOR_KIND_LABEL[selection.kind]}</span>
+        </button>
       </aside>
     );
   }
 
   const close = (
-    <button
-      className="icon-button inspector-close"
-      type="button"
-      onClick={() => onSelect(null)}
-      aria-label="Cerrar inspector"
-    >
-      <X />
-    </button>
+    <div className="inspector-controls">
+      <button
+        className="icon-button inspector-collapse"
+        type="button"
+        onClick={() => setCollapsedSelectionKey(selectionKey)}
+        aria-label="Contraer inspector"
+      >
+        <ChevronRight />
+      </button>
+      <button
+        className="icon-button inspector-close"
+        type="button"
+        onClick={() => onSelect(null)}
+        aria-label="Cerrar inspector"
+      >
+        <X />
+      </button>
+    </div>
   );
 
   if (selection.kind === "animal") {
@@ -360,7 +423,7 @@ function Inspector({
     );
     return (
       <>
-        <aside className="inspector">
+        <aside className="inspector" data-hud-slot="inspector">
           {close}
           <div className="inspector-kicker">Ganado · {animal.stage}</div>
           <h2>{animal.name ?? animal.earTag}</h2>
@@ -594,7 +657,7 @@ function Inspector({
       : 0;
     const refillable = ["feeder", "trough"].includes(structure.type);
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">
           Infraestructura · {structure.type}
@@ -662,7 +725,7 @@ function Inspector({
       (structure) => structure && structure.occupancy < structure.capacity,
     );
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">Instalación ganadera</div>
         <h2>{corral.name}</h2>
@@ -714,7 +777,7 @@ function Inspector({
     );
     if (!gate) return <MissingInspector close={close} />;
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">Control de paso</div>
         <h2>{gate.name}</h2>
@@ -768,7 +831,7 @@ function Inspector({
             1,
       );
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">
           Parcela {parcel.x + 1}-{parcel.y + 1}
@@ -814,7 +877,7 @@ function Inspector({
     );
     if (!equipment) return <MissingInspector close={close} />;
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">Maquinaria · {equipment.kind}</div>
         <h2>{equipment.name}</h2>
@@ -858,7 +921,7 @@ function Inspector({
     );
     if (!worker) return <MissingInspector close={close} />;
     return (
-      <aside className="inspector">
+      <aside className="inspector" data-hud-slot="inspector">
         {close}
         <div className="inspector-kicker">
           {worker.role === "foreman" ? "Capataz" : "Mano derecha"}
@@ -924,7 +987,7 @@ function Inspector({
 
 function MissingInspector({ close }: { close: React.ReactNode }) {
   return (
-    <aside className="inspector empty-state">
+    <aside className="inspector empty-state" data-hud-slot="inspector">
       {close}
       <PackageOpen aria-hidden="true" />
       <strong>Registro no disponible</strong>
@@ -979,19 +1042,15 @@ function RanchView({
   game,
   selection,
   onSelect,
+  inputLocked,
 }: {
   game: GameState;
   selection: Selection | null;
   onSelect(selection: Selection): void;
+  inputLocked: boolean;
 }) {
-  const {
-    construct,
-    setRoute,
-    buildUi,
-    setBuildMode,
-    setBuildType,
-    rotateBuild,
-  } = useGameStore();
+  const { construct, setRoute, buildUi, setBuildMode, setBuildType } =
+    useGameStore();
   const buildMode = buildUi.active;
   const buildType = buildUi.type;
   const buildRotation = buildUi.rotation;
@@ -1031,106 +1090,14 @@ function RanchView({
   const ownedCells = game.parcels.filter(
     (parcel) => parcel.dataMode === mode && parcel.owned,
   );
-  const averageHealth = animals.length
-    ? animals.reduce((total, animal) => total + animal.health, 0) /
-      animals.length
-    : 0;
-  const completedToday = recordsForMode(game.tasks, mode).filter(
-    (task) => task.status === "completed",
-  ).length;
-
   return (
     <>
-      <SectionHeading
-        {...es.views.ranch}
-        actions={
-          <>
-            <button
-              className={`button ${buildMode ? "button--primary" : "button--secondary"}`}
-              type="button"
-              onClick={() => setBuildMode(!buildMode)}
-              disabled={mode === "real"}
-            >
-              <Hammer /> {buildMode ? "Salir de construcción" : "Construir"}
-            </button>
-            <button
-              className="button button--secondary"
-              type="button"
-              onClick={() => setRoute("tasks")}
-            >
-              <Plus /> Nueva tarea
-            </button>
-          </>
-        }
-      />
-      <div className="pulse-cards">
-        <article>
-          <span className="pulse-icon sage">
-            <Beef />
-          </span>
-          <div>
-            <small>Salud promedio</small>
-            <strong>{formatNumber(averageHealth, 1)}%</strong>
-            <em>Hato activo</em>
-          </div>
-        </article>
-        <article>
-          <span className="pulse-icon rust">
-            <Activity />
-          </span>
-          <div>
-            <small>Tareas completadas</small>
-            <strong>{completedToday}</strong>
-            <em>
-              {
-                recordsForMode(game.tasks, mode).filter(
-                  (task) => task.status === "in_progress",
-                ).length
-              }{" "}
-              en curso
-            </em>
-          </div>
-        </article>
-        <article>
-          <span className="pulse-icon gold">
-            <CircleDollarSign />
-          </span>
-          <div>
-            <small>Valor del hato</small>
-            <strong>
-              {formatCurrency(
-                animals.reduce(
-                  (total, animal) => total + animal.estimatedSaleValue,
-                  0,
-                ),
-                game.settings.currency,
-              )}
-            </strong>
-            <em>{animals.filter(isSaleReady).length} listos para venta</em>
-          </div>
-        </article>
-        <article>
-          <span className="pulse-icon blue">
-            <Droplets />
-          </span>
-          <div>
-            <small>Autonomía de agua</small>
-            <strong>
-              {formatNumber(
-                (game.resources.find(
-                  (resource) =>
-                    resource.dataMode === mode && resource.type === "water",
-                )?.stock ?? 0) / 510,
-                0,
-              )}{" "}
-              días
-            </strong>
-            <em>Consumo proyectado</em>
-          </div>
-        </article>
-      </div>
       {buildMode ? (
-        <div className="build-strip" data-testid="v2-build-mode">
+        <div
+          className="build-strip"
+          data-testid="v2-build-mode"
+          data-hud-slot="build"
+        >
           <div>
             <span className="eyebrow">Modo construcción</span>
             <strong>Elige una mejora y una celda propia libre</strong>
@@ -1164,14 +1131,6 @@ function RanchView({
               {formatCurrency(SIMULATION_CONFIG.buildCosts.feed_storage)}
             </option>
           </select>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={rotateBuild}
-            aria-label="Girar construcción noventa grados"
-          >
-            <RotateCcw /> Girar {buildRotation * 90}°
-          </button>
           <select
             value={selectedParcel?.owned ? selectedParcel.id : ""}
             onChange={(event) => {
@@ -1214,6 +1173,13 @@ function RanchView({
           >
             <Hammer /> Confirmar obra
           </button>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => setBuildMode(false)}
+          >
+            <X /> Cancelar
+          </button>
           <span
             className={`build-validation ${
               buildValidation.valid
@@ -1253,7 +1219,7 @@ function RanchView({
             game={game}
             selection={selection}
             buildPreview={buildPreview}
-            inputLocked={false}
+            inputLocked={inputLocked}
             onSelect={onSelect}
             onClear={() => useGameStore.getState().select(null)}
           />
@@ -1347,14 +1313,16 @@ function RanchView({
             </div>
           </div>
         </section>
-        <Inspector
-          game={game}
-          selection={selection}
-          onSelect={(next) =>
-            next ? onSelect(next) : useGameStore.getState().select(null)
-          }
-        />
-        <ForemanPanel game={game} onNavigate={setRoute} />
+        {!buildMode ? (
+          <Inspector
+            game={game}
+            selection={selection}
+            onSelect={(next) =>
+              next ? onSelect(next) : useGameStore.getState().select(null)
+            }
+          />
+        ) : null}
+        {!buildMode ? <ForemanPanel game={game} onNavigate={setRoute} /> : null}
       </div>
     </>
   );
@@ -1411,87 +1379,89 @@ function CattleView({
           <span className="result-count">{animals.length} registros</span>
         }
       />
-      <div className="filter-bar">
-        <label className="search-field">
-          <Search />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por arete o nombre"
-          />
-        </label>
-        <select
-          value={stage}
-          onChange={(event) => setStage(event.target.value)}
-          aria-label="Filtrar por etapa"
-        >
-          <option value="all">Todas las etapas</option>
-          {["becerra", "becerro", "vaquilla", "torete", "vaca", "toro"].map(
-            (value) => (
-              <option key={value}>{value}</option>
-            ),
-          )}
-        </select>
-        <select
-          value={sex}
-          onChange={(event) => setSex(event.target.value)}
-          aria-label="Filtrar por sexo"
-        >
-          <option value="all">Ambos sexos</option>
-          <option value="female">Hembras</option>
-          <option value="male">Machos</option>
-        </select>
-        <select
-          value={corral}
-          onChange={(event) => setCorral(event.target.value)}
-          aria-label="Filtrar por corral"
-        >
-          <option value="all">Todos los corrales</option>
-          {recordsForMode(game.corrals, mode).map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={health}
-          onChange={(event) => setHealth(event.target.value)}
-          aria-label="Filtrar por salud"
-        >
-          <option value="all">Toda salud</option>
-          <option value="healthy">Salud ≥ 70</option>
-          <option value="risk">Salud en riesgo</option>
-        </select>
-        <select
-          value={reproduction}
-          onChange={(event) => setReproduction(event.target.value)}
-          aria-label="Filtrar por estado reproductivo"
-        >
-          <option value="all">Toda reproducción</option>
-          <option value="none">Sin estado</option>
-          <option value="open">Abierta</option>
-          <option value="pregnant">Preñada</option>
-          <option value="postpartum">Posparto</option>
-        </select>
-        <select
-          value={sortBy}
-          onChange={(event) => setSortBy(event.target.value)}
-          aria-label="Ordenar ganado"
-        >
-          <option value="name">Ordenar por nombre</option>
-          <option value="weight_desc">Mayor peso</option>
-          <option value="health_asc">Menor salud</option>
-          <option value="value_desc">Mayor valor</option>
-        </select>
-        <label className="checkbox-chip">
-          <input
-            type="checkbox"
-            checked={saleOnly}
-            onChange={(event) => setSaleOnly(event.target.checked)}
-          />{" "}
-          Venta óptima
-        </label>
-      </div>
+      <GameFilterPopover summary="Filtros del hato">
+        <div className="filter-bar">
+          <label className="search-field">
+            <Search />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por arete o nombre"
+            />
+          </label>
+          <select
+            value={stage}
+            onChange={(event) => setStage(event.target.value)}
+            aria-label="Filtrar por etapa"
+          >
+            <option value="all">Todas las etapas</option>
+            {["becerra", "becerro", "vaquilla", "torete", "vaca", "toro"].map(
+              (value) => (
+                <option key={value}>{value}</option>
+              ),
+            )}
+          </select>
+          <select
+            value={sex}
+            onChange={(event) => setSex(event.target.value)}
+            aria-label="Filtrar por sexo"
+          >
+            <option value="all">Ambos sexos</option>
+            <option value="female">Hembras</option>
+            <option value="male">Machos</option>
+          </select>
+          <select
+            value={corral}
+            onChange={(event) => setCorral(event.target.value)}
+            aria-label="Filtrar por corral"
+          >
+            <option value="all">Todos los corrales</option>
+            {recordsForMode(game.corrals, mode).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={health}
+            onChange={(event) => setHealth(event.target.value)}
+            aria-label="Filtrar por salud"
+          >
+            <option value="all">Toda salud</option>
+            <option value="healthy">Salud ≥ 70</option>
+            <option value="risk">Salud en riesgo</option>
+          </select>
+          <select
+            value={reproduction}
+            onChange={(event) => setReproduction(event.target.value)}
+            aria-label="Filtrar por estado reproductivo"
+          >
+            <option value="all">Toda reproducción</option>
+            <option value="none">Sin estado</option>
+            <option value="open">Abierta</option>
+            <option value="pregnant">Preñada</option>
+            <option value="postpartum">Posparto</option>
+          </select>
+          <select
+            value={sortBy}
+            onChange={(event) => setSortBy(event.target.value)}
+            aria-label="Ordenar ganado"
+          >
+            <option value="name">Ordenar por nombre</option>
+            <option value="weight_desc">Mayor peso</option>
+            <option value="health_asc">Menor salud</option>
+            <option value="value_desc">Mayor valor</option>
+          </select>
+          <label className="checkbox-chip">
+            <input
+              type="checkbox"
+              checked={saleOnly}
+              onChange={(event) => setSaleOnly(event.target.checked)}
+            />{" "}
+            Venta óptima
+          </label>
+        </div>
+      </GameFilterPopover>
       {animals.length ? (
         <div className="data-table-shell">
           <table className="data-table cattle-table">
@@ -2944,6 +2914,8 @@ export default function GameApp() {
     route,
     selection,
     toast,
+    confirmSaleId,
+    buildUi,
     hydrate,
     persist,
     setRoute,
@@ -2951,10 +2923,20 @@ export default function GameApp() {
     clearToast,
     setSpeed,
     setDataMode,
+    setQualityTier,
+    setBuildMode,
+    updateAudioSettings,
     dismissOnboarding,
     onboardingOpen,
   } = useGameStore();
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const portraitOrientation = usePortraitOrientation();
+  const hudDensity = useHudDensity();
+  const phoneHud = isPhoneDensity(hudDensity);
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [resourceMenuOpen, setResourceMenuOpen] = useState(false);
+  const [systemMenuOpen, setSystemMenuOpen] = useState(false);
+  const [expandedOverlayRoute, setExpandedOverlayRoute] =
+    useState<RouteKey | null>(null);
   const clientReady = useSyncExternalStore(
     subscribeToHydration,
     () => true,
@@ -2962,6 +2944,10 @@ export default function GameApp() {
   );
   const mode = game.settings.activeDataMode;
   const { play: playAudio } = useAudioController(game.settings.audio);
+  const ranchCrestPath = usePreferredV3AssetPath(
+    "branding.ranch-crest",
+    V3_UI_FALLBACKS.crest,
+  );
 
   useEffect(() => {
     void hydrate();
@@ -3030,11 +3016,19 @@ export default function GameApp() {
     };
   }, [game, mode]);
 
-  const navigate = (next: RouteKey) => {
-    playAudio("audio.sfx.menu");
-    setRoute(next);
-    setMobileMenu(false);
-  };
+  const navigate = useCallback(
+    (next: RouteKey) => {
+      playAudio("audio.sfx.menu");
+      setRoute(next);
+      setLauncherOpen(false);
+      setResourceMenuOpen(false);
+      setSystemMenuOpen(false);
+      setExpandedOverlayRoute(null);
+    },
+    [playAudio, setRoute],
+  );
+  const closeManagement = useCallback(() => navigate("ranch"), [navigate]);
+  const overlayExpanded = expandedOverlayRoute === route;
 
   if (!hydrated) {
     return (
@@ -3049,15 +3043,12 @@ export default function GameApp() {
     );
   }
 
-  let content: React.ReactNode;
+  let managementContent: React.ReactNode = null;
   switch (route) {
     case "ranch":
-      content = (
-        <RanchView game={game} selection={selection} onSelect={select} />
-      );
       break;
     case "cattle":
-      content = (
+      managementContent = (
         <CattleView
           game={game}
           onSelect={(next) => {
@@ -3068,13 +3059,13 @@ export default function GameApp() {
       );
       break;
     case "resources":
-      content = <ResourcesView game={game} />;
+      managementContent = <ResourcesView game={game} />;
       break;
     case "tasks":
-      content = <TasksView game={game} />;
+      managementContent = <TasksView game={game} />;
       break;
     case "workers":
-      content = (
+      managementContent = (
         <WorkersView
           game={game}
           onSelect={(next) => {
@@ -3085,7 +3076,7 @@ export default function GameApp() {
       );
       break;
     case "equipment":
-      content = (
+      managementContent = (
         <EquipmentView
           game={game}
           onSelect={(next) => {
@@ -3096,10 +3087,10 @@ export default function GameApp() {
       );
       break;
     case "finances":
-      content = <FinancesView game={game} />;
+      managementContent = <FinancesView game={game} />;
       break;
     case "scenarios":
-      content =
+      managementContent =
         mode === "simulation" ? (
           <ScenarioView game={game} />
         ) : (
@@ -3114,7 +3105,7 @@ export default function GameApp() {
         );
       break;
     case "settings":
-      content = (
+      managementContent = (
         <SettingsView
           game={game}
           onReplayOnboarding={() => useGameStore.getState().replayOnboarding()}
@@ -3124,31 +3115,67 @@ export default function GameApp() {
   }
 
   return (
-    <div className="game-shell" data-testid="game-shell">
-      <header className="topbar">
-        <div className="brand-block">
-          <span className="brand-mark">LF</span>
-          <span>
-            <small>Cowboy Simulator</small>
-            <strong>{game.settings.ranchName}</strong>
-          </span>
-        </div>
-        <div className="clock-block" data-testid="simulation-time">
-          <span>
-            <small>Día {game.clock.day}</small>
-            <strong>
-              {new Date(game.clock.currentTime).toISOString().slice(11, 16)}
-            </strong>
-          </span>
-          <TimeControls
-            game={game}
-            setSpeed={(speed) => {
-              playAudio("audio.sfx.click");
-              setSpeed(speed);
+    <div
+      className="game-shell v3-game-shell v31-game-shell"
+      data-testid="game-shell"
+      data-v3-shell="persistent"
+      data-v31-orientation={portraitOrientation ? "portrait" : "landscape"}
+      data-hud-density={hudDensity}
+      data-hud-phone={phoneHud ? "true" : "false"}
+    >
+      <header className="topbar v31-hud-layer">
+        <div
+          className="v31-hud-cluster v31-identity-cluster"
+          data-hud-slot="identity"
+        >
+          <div className="brand-block">
+            <Image
+              className="brand-mark"
+              src={ranchCrestPath}
+              alt=""
+              aria-hidden="true"
+              width={64}
+              height={64}
+              unoptimized
+            />
+            <span>
+              <small>Cowboy Simulator</small>
+              <strong>{game.settings.ranchName}</strong>
+            </span>
+          </div>
+          <div className="clock-block" data-testid="simulation-time">
+            <span>
+              <small>Día {game.clock.day}</small>
+              <strong>
+                {new Date(game.clock.currentTime).toISOString().slice(11, 16)}
+              </strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            className={`mode-switch mode-switch--${mode}`}
+            onClick={() => {
+              playAudio(
+                mode === "simulation"
+                  ? "audio.sfx.warning"
+                  : "audio.sfx.selection",
+              );
+              setDataMode(mode === "simulation" ? "real" : "simulation");
             }}
-          />
+            aria-label={`Cambiar a ${mode === "simulation" ? "datos reales" : "simulación"}`}
+          >
+            {mode === "real" ? <ShieldAlert /> : <Play />}
+            <StatusChip tone={mode}>
+              {mode === "simulation" ? "Simulación" : "Datos reales"}
+            </StatusChip>
+          </button>
         </div>
-        <div className="metrics-scroller">
+        <div
+          className="metrics-scroller v31-hud-cluster v31-resource-ribbon"
+          aria-label="Recursos del rancho"
+          data-hud-slot="resources"
+          data-expanded={resourceMenuOpen ? "true" : "false"}
+        >
           <Metric
             label={es.common.cash}
             value={formatCurrency(game.ranch.cash, game.settings.currency)}
@@ -3170,50 +3197,160 @@ export default function GameApp() {
             onClick={() => navigate("resources")}
           />
           <Metric
-            label={es.common.diesel}
-            value={`${formatNumber(stats.diesel)} L`}
-            icon={Fuel}
-            onClick={() => navigate("equipment")}
-          />
-          <Metric
-            label={es.common.gasoline}
-            value={`${formatNumber(stats.gasoline)} L`}
-            icon={Fuel}
-            onClick={() => navigate("equipment")}
-          />
-          <Metric
             label={es.common.cattle}
             value={String(stats.animals)}
             icon={Beef}
             onClick={() => navigate("cattle")}
           />
           <Metric
-            label={es.common.alerts}
-            value={String(stats.alerts)}
-            icon={Bell}
-            tone={stats.alerts > 0 ? "warning" : undefined}
-            onClick={() => navigate("tasks")}
+            className="v32-resource-secondary"
+            label={es.common.diesel}
+            value={`${formatNumber(stats.diesel)} L`}
+            icon={Fuel}
+            onClick={() => navigate("equipment")}
           />
+          <Metric
+            className="v32-resource-secondary"
+            label={es.common.gasoline}
+            value={`${formatNumber(stats.gasoline)} L`}
+            icon={Fuel}
+            onClick={() => navigate("equipment")}
+          />
+          <button
+            type="button"
+            className="v32-resource-more"
+            onClick={() => setResourceMenuOpen((open) => !open)}
+            aria-expanded={resourceMenuOpen}
+            aria-controls="v32-resource-popover"
+            aria-label="Mostrar combustible"
+          >
+            <Plus aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          className={`mode-switch mode-switch--${mode}`}
-          onClick={() => {
-            playAudio(
-              mode === "simulation"
-                ? "audio.sfx.warning"
-                : "audio.sfx.selection",
-            );
-            setDataMode(mode === "simulation" ? "real" : "simulation");
-          }}
-          aria-label={`Cambiar a ${mode === "simulation" ? "datos reales" : "simulación"}`}
+        {resourceMenuOpen ? (
+          <div
+            id="v32-resource-popover"
+            className="v32-resource-popover"
+            aria-label="Recursos de combustible"
+          >
+            <Metric
+              label={es.common.diesel}
+              value={`${formatNumber(stats.diesel)} L`}
+              icon={Fuel}
+              onClick={() => navigate("equipment")}
+            />
+            <Metric
+              label={es.common.gasoline}
+              value={`${formatNumber(stats.gasoline)} L`}
+              icon={Fuel}
+              onClick={() => navigate("equipment")}
+            />
+          </div>
+        ) : null}
+        <div
+          className="v31-hud-cluster v31-control-cluster"
+          data-hud-slot="system"
         >
-          {mode === "real" ? <ShieldAlert /> : <Play />}
-          <span>
-            <small>Modo</small>
-            <strong>{es.mode[mode]}</strong>
-          </span>
-        </button>
+          <TimeControls
+            game={game}
+            compact={phoneHud}
+            setSpeed={(speed) => {
+              playAudio("audio.sfx.click");
+              setSpeed(speed);
+            }}
+          />
+          <div
+            className="v3-system-controls"
+            aria-label="Controles del sistema"
+          >
+            <button
+              type="button"
+              onClick={() => navigate("tasks")}
+              aria-label={`Alertas: ${stats.alerts}`}
+            >
+              <Bell aria-hidden="true" />
+              {stats.alerts ? <em>{stats.alerts}</em> : null}
+            </button>
+            <button
+              type="button"
+              className="v32-system-secondary"
+              onClick={() =>
+                updateAudioSettings({ muted: !game.settings.audio.muted })
+              }
+              aria-label={
+                game.settings.audio.muted ? "Activar sonido" : "Silenciar"
+              }
+            >
+              {game.settings.audio.muted ? (
+                <VolumeX aria-hidden="true" />
+              ) : (
+                <Volume2 aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="v32-system-secondary"
+              onClick={() => {
+                const tiers: QualityTier[] = ["auto", "high", "medium", "low"];
+                const index = tiers.indexOf(game.settings.qualityTier);
+                setQualityTier(tiers[(index + 1) % tiers.length]);
+              }}
+              aria-label={`Calidad ${game.settings.qualityTier}`}
+            >
+              <Gauge aria-hidden="true" />
+              <small>{game.settings.qualityTier}</small>
+            </button>
+            <button
+              type="button"
+              className="v32-system-secondary"
+              onClick={() => navigate("settings")}
+              aria-label="Abrir configuración"
+            >
+              <Cog aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="v32-system-menu-toggle"
+              onClick={() => setSystemMenuOpen((open) => !open)}
+              aria-expanded={systemMenuOpen}
+              aria-controls="v32-system-popover"
+              aria-label="Abrir menú del sistema"
+            >
+              <Menu aria-hidden="true" />
+            </button>
+          </div>
+          {systemMenuOpen ? (
+            <div id="v32-system-popover" className="v32-system-popover">
+              <button
+                type="button"
+                onClick={() =>
+                  updateAudioSettings({ muted: !game.settings.audio.muted })
+                }
+              >
+                {game.settings.audio.muted ? <VolumeX /> : <Volume2 />}
+                {game.settings.audio.muted ? "Activar sonido" : "Silenciar"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const tiers: QualityTier[] = [
+                    "auto",
+                    "high",
+                    "medium",
+                    "low",
+                  ];
+                  const index = tiers.indexOf(game.settings.qualityTier);
+                  setQualityTier(tiers[(index + 1) % tiers.length]);
+                }}
+              >
+                <Gauge /> Calidad: {game.settings.qualityTier}
+              </button>
+              <button type="button" onClick={() => navigate("settings")}>
+                <Cog /> Configuración
+              </button>
+            </div>
+          ) : null}
+        </div>
       </header>
       {mode === "real" ? (
         <div className="real-data-banner">
@@ -3225,13 +3362,27 @@ export default function GameApp() {
           </span>
         </div>
       ) : null}
-      <aside className="sidebar" aria-label="Navegación principal">
-        <nav>
+      <aside
+        className="sidebar v31-management-launcher"
+        aria-label="Navegación principal"
+        data-open={launcherOpen ? "true" : "false"}
+        data-hud-slot="launcher"
+      >
+        <button
+          type="button"
+          className="v31-launcher-toggle"
+          onClick={() => setLauncherOpen((open) => !open)}
+          aria-expanded={launcherOpen}
+          aria-controls="v31-management-options"
+        >
+          {launcherOpen ? <X /> : <Menu />}
+          <span>{launcherOpen ? "Cerrar" : "Gestión"}</span>
+        </button>
+        <nav id="v31-management-options" hidden={!launcherOpen}>
           {NAV_ITEMS.map(({ key, icon: Icon }) => (
-            <button
-              type="button"
+            <GameTab
               key={key}
-              className={route === key ? "active" : ""}
+              active={route === key}
               onClick={() => navigate(key)}
             >
               <Icon />
@@ -3245,85 +3396,84 @@ export default function GameApp() {
                   }
                 </em>
               ) : null}
-            </button>
+            </GameTab>
           ))}
+          <GameTab
+            active={buildUi.active}
+            disabled={mode === "real"}
+            title={
+              mode === "real"
+                ? "La construcción solo está disponible en simulación."
+                : "Abrir modo construcción"
+            }
+            onClick={() => {
+              setRoute("ranch");
+              setBuildMode(!buildUi.active);
+              setLauncherOpen(false);
+            }}
+          >
+            <Hammer />
+            <span>Construir</span>
+          </GameTab>
         </nav>
-        <div className="scenario-mini">
-          <span>Escenario</span>
-          <strong>Primeros 30 días</strong>
-          <ProgressBar
-            label="Progreso del escenario"
-            value={(game.scenario.daysCompleted / 30) * 100}
-          />
-          <small>Día {game.scenario.daysCompleted} de 30</small>
-        </div>
       </aside>
-      <main
-        className={`main-content ${
-          route === "ranch" ? "main-content--ranch" : "main-content--management"
-        }`}
-        id="main-content"
-      >
-        {content}
-      </main>
-      <nav className="mobile-nav" aria-label="Navegación móvil">
-        {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.includes(item.key)).map(
-          ({ key, icon: Icon }) => (
-            <button
-              type="button"
-              key={key}
-              className={route === key ? "active" : ""}
-              onClick={() => navigate(key)}
-            >
-              <Icon />
-              <span>{es.nav[key]}</span>
-            </button>
-          ),
-        )}
-        <button
-          type="button"
-          className={mobileMenu ? "active" : ""}
-          onClick={() => setMobileMenu((current) => !current)}
-          aria-expanded={mobileMenu}
-        >
-          <Menu />
-          <span>Más</span>
-        </button>
-      </nav>
-      {mobileMenu ? (
-        <div className="mobile-drawer">
-          <div className="drawer-head">
-            <strong>Más secciones</strong>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => setMobileMenu(false)}
-            >
-              <X />
-            </button>
-          </div>
-          {NAV_ITEMS.filter((item) => !MOBILE_PRIMARY.includes(item.key)).map(
-            ({ key, icon: Icon }) => (
-              <button type="button" key={key} onClick={() => navigate(key)}>
-                <Icon />
-                {es.nav[key]}
-              </button>
-            ),
-          )}
+      <main className="main-content main-content--ranch" id="main-content">
+        <div className="v3-persistent-ranch" data-testid="v3-persistent-ranch">
+          <RanchView
+            game={game}
+            selection={route === "ranch" ? selection : null}
+            onSelect={select}
+            inputLocked={
+              portraitOrientation ||
+              confirmSaleId !== null ||
+              Boolean(onboardingOpen ?? !game.settings.onboardingDismissed)
+            }
+          />
         </div>
-      ) : null}
+        {!buildUi.active && route === "ranch" ? (
+          <ContextualDock
+            game={game}
+            selection={selection}
+            onNavigate={navigate}
+          />
+        ) : null}
+        {route !== "ranch" && managementContent ? (
+          <div className="v3-overlay-layer">
+            <GameWindow
+              title={es.nav[route]}
+              eyebrow="Gestión del rancho"
+              onClose={closeManagement}
+              blocking={false}
+              expanded={overlayExpanded}
+              onExpandedChange={(expanded) =>
+                setExpandedOverlayRoute(expanded ? route : null)
+              }
+            >
+              {managementContent}
+            </GameWindow>
+          </div>
+        ) : null}
+      </main>
       {toast ? (
-        <div className={`toast toast--${toast.type}`} role="status">
+        <NotificationFrame tone={toast.type}>
           {toast.type === "success" ? <CheckCircle2 /> : <AlertTriangle />}
           <span>{toast.message}</span>
           <button type="button" onClick={clearToast} aria-label="Cerrar aviso">
             <X />
           </button>
-        </div>
+        </NotificationFrame>
       ) : null}
       {(onboardingOpen ?? !game.settings.onboardingDismissed) && hydrated ? (
         <Onboarding interactive={clientReady} onDismiss={dismissOnboarding} />
       ) : null}
+      <OrientationGate
+        active={portraitOrientation}
+        crestPath={ranchCrestPath}
+      />
+      <HudLayoutDebug
+        density={hudDensity}
+        layoutRevision={`${route}:${selection?.kind ?? "none"}:${launcherOpen}:${buildUi.active}:${overlayExpanded}`}
+      />
     </div>
   );
 }

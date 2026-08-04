@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3d5"/><stop offset="1" stop-color="#d6af68"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dce3e2"/><stop offset=".48" stop-color="#a8b1b2"/><stop offset="1" stop-color="#66777a"/></linearGradient>
+    <linearGradient id="denim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#5e8eaa"/><stop offset="1" stop-color="#426b88"/></linearGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a66a43"/><stop offset="1" stop-color="#4a3024"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    
+  </defs>
+  <ellipse cx="256" cy="438" rx="176" ry="31" fill="#35434a" opacity=".2" filter="url(#soft)"/><path d="M78 408V135m356 273V135" stroke="#75472d" stroke-width="20"/><path d="M78 173h356M78 257h356M78 341h356" stroke="#75472d" stroke-width="13"/><path d="M104 408V135m304 273V135" stroke="#f3e4c3" stroke-width="5" opacity=".65"/>
+</svg>

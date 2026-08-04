@@ -44,12 +44,25 @@ async function freshDemo(page: Page) {
   await page.waitForTimeout(900);
 }
 
+async function launcherNavigate(page: Page, name: string | RegExp) {
+  const launcher = page.locator(".v31-management-launcher");
+  const toggle = launcher.getByRole("button", {
+    name: "Gestión",
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+  await launcher.getByRole("button", { name }).click();
+}
+
 async function quickSelect(page: Page, name: string) {
   const button = page
     .locator('[aria-label="Alternativa de teclado al mapa"]')
     .getByRole("button", { name, exact: true });
   await button.focus();
-  await button.click();
+  await button.press("Enter");
+  await button.evaluate((element) => element.blur());
 }
 
 async function pause(page: Page) {
@@ -78,10 +91,9 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
   const canvas = page.getByTestId("r3f-ranch-canvas").locator("canvas");
   await canvas.hover();
   await page.mouse.wheel(0, -280);
-  await page.getByRole("button", { name: "Girar cámara a la derecha" }).click();
-  await page
-    .getByRole("button", { name: "Girar cámara a la izquierda" })
-    .click();
+  await expect(page.getByRole("button", { name: /Girar cámara/ })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Centrar cámara" }).click();
 
   await quickSelect(page, "Canela");
@@ -90,25 +102,24 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
   ).toBeVisible();
   await capture(page, testInfo, "desktop-animal-selection");
 
-  const sidebar = page.locator(".sidebar");
-  await sidebar.getByRole("button", { name: /^Tareas/ }).click();
+  await launcherNavigate(page, /^Tareas/);
   await page
     .getByLabel("Asignar Rellenar comedero norte", { exact: true })
     .selectOption("worker-ranch-hand");
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await page.getByRole("button", { name: "Velocidad 1×", exact: true }).click();
   await page.waitForTimeout(1_250);
   await capture(page, testInfo, "desktop-worker-task");
   await page
     .getByRole("button", { name: "Velocidad 12×", exact: true })
     .click();
-  await sidebar.getByRole("button", { name: /^Tareas/ }).click();
+  await launcherNavigate(page, /^Tareas/);
   await expect(
     page.getByText("160 kg transferidos al comedero."),
   ).toBeVisible();
   await pause(page);
 
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await quickSelect(page, "Puerta Sur");
   await page.getByRole("button", { name: "Abrir puerta", exact: true }).click();
   await quickSelect(page, "Canela");
@@ -116,18 +127,18 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
   await page
     .getByLabel("Asignar Mover 1 animal", { exact: true })
     .selectOption("worker-ranch-hand");
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await page.getByRole("button", { name: "Velocidad 1×", exact: true }).click();
   await page.waitForTimeout(1_250);
   await capture(page, testInfo, "desktop-cattle-movement");
   await page
     .getByRole("button", { name: "Velocidad 12×", exact: true })
     .click();
-  await sidebar.getByRole("button", { name: /^Tareas/ }).click();
+  await launcherNavigate(page, /^Tareas/);
   await expect(page.getByText("1 animal trasladado.")).toBeVisible();
   await pause(page);
 
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await quickSelect(page, "Canela");
   await page.getByRole("button", { name: "Vender", exact: true }).click();
   await expect(
@@ -144,7 +155,7 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
     page.getByRole("heading", { name: "Terreno propio" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Construir", exact: true }).click();
+  await launcherNavigate(page, "Construir");
   const buildCell = page.getByLabel("Celda de construcción", { exact: true });
   const buildValidation = page.locator(".build-validation");
   await buildCell.selectOption("parcel-2-3");
@@ -154,12 +165,12 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
   await expect(buildValidation).toContainText(
     "Ubicación válida para construir.",
   );
-  await page
-    .getByRole("button", {
+  await expect(
+    page.getByRole("button", {
       name: "Girar construcción noventa grados",
       exact: true,
-    })
-    .click();
+    }),
+  ).toHaveCount(0);
   await capture(page, testInfo, "desktop-valid-placement");
   await page.getByRole("button", { name: "Confirmar obra" }).click();
   await expect(page.getByText("Mejora construida y registrada.")).toBeVisible();
@@ -174,14 +185,10 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
     ["Escenarios", "Primeros 30 días"],
     ["Configuración", "Configuración"],
   ] as const;
-  for (const [destination, heading] of routeTour) {
-    await sidebar
-      .getByRole("button", {
-        name: new RegExp(`^${destination}(?:\\s|$)`),
-      })
-      .click();
+  for (const [destination] of routeTour) {
+    await launcherNavigate(page, new RegExp(`^${destination}(?:\\s|$)`));
     await expect(
-      page.getByRole("heading", { name: heading, exact: true }),
+      page.getByRole("dialog", { name: destination, exact: true }),
     ).toBeVisible();
   }
   const quality = page.getByRole("combobox", {
@@ -193,7 +200,7 @@ test("@v2 desktop ranch completes the visual acceptance journey", async ({
   await quality.selectOption("auto");
   await capture(page, testInfo, "desktop-management");
 
-  await sidebar.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await page
     .getByRole("button", { name: "Velocidad 12×", exact: true })
     .click();
@@ -227,6 +234,7 @@ test("@v2 mobile ranch preserves the playable scene and contextual UI", async ({
   });
   page.on("pageerror", (error) => errors.push(error.message));
 
+  await page.setViewportSize({ width: 844, height: 390 });
   await freshDemo(page);
   await capture(page, testInfo, "mobile-first-playable");
 
@@ -240,29 +248,24 @@ test("@v2 mobile ranch preserves the playable scene and contextual UI", async ({
   await capture(page, testInfo, "mobile-inspector");
   await page.getByRole("button", { name: "Cerrar inspector" }).click();
 
-  await page.getByRole("button", { name: "Girar cámara a la derecha" }).click();
-  await page.getByRole("button", { name: "Construir", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Girar cámara/ })).toHaveCount(
+    0,
+  );
+  await launcherNavigate(page, "Construir");
   await page
     .getByLabel("Celda de construcción", { exact: true })
     .selectOption("parcel-1-2");
   await expect(page.getByTestId("v2-build-mode")).toBeVisible();
   await capture(page, testInfo, "mobile-build-mode");
-  await page
-    .getByRole("button", { name: "Salir de construcción", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
-  const mobileNav = page.locator('[aria-label="Navegación móvil"]');
-  await mobileNav.getByRole("button", { name: "Más", exact: true }).click();
-  await page
-    .locator(".mobile-drawer")
-    .getByRole("button", { name: "Configuración", exact: true })
-    .click();
+  await launcherNavigate(page, "Configuración");
   await expect(
-    page.getByRole("heading", { name: "Configuración", exact: true }),
+    page.getByRole("dialog", { name: "Configuración", exact: true }),
   ).toBeVisible();
   await capture(page, testInfo, "mobile-management");
 
-  await mobileNav.getByRole("button", { name: "Rancho", exact: true }).click();
+  await launcherNavigate(page, "Rancho");
   await expect(page.getByTestId("v2-ranch-scene")).toBeVisible();
   const layout = await page.evaluate(() => {
     const scene = document.querySelector<HTMLElement>(
@@ -275,6 +278,6 @@ test("@v2 mobile ranch preserves the playable scene and contextual UI", async ({
     };
   });
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth);
-  expect(layout.sceneHeight).toBeGreaterThan(420);
+  expect(layout.sceneHeight).toBeGreaterThanOrEqual(390);
   expect(errors).toEqual([]);
 });

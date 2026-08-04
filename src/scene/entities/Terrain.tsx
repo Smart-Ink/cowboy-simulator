@@ -1,12 +1,19 @@
 "use client";
 
-import { Instance, Instances, RoundedBox, Text } from "@react-three/drei";
+import {
+  Edges,
+  Instance,
+  Instances,
+  RoundedBox,
+  Text,
+} from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type {
   SceneCorralSign,
   SceneFence,
   SceneParcel,
+  SceneStructure,
 } from "@/src/scene/types";
 import {
   logicalToWorld,
@@ -17,6 +24,11 @@ import {
   FRONTIER_COLORS,
   SelectionRing,
 } from "@/src/scene/effects/SceneEffects";
+import {
+  parcelMaterialColor,
+  parcelMaterialState,
+  V31_ENVIRONMENT_ASSET_IDS,
+} from "@/src/scene/environment/materials";
 
 function stopAndSelect(event: ThreeEvent<MouseEvent>, callback: () => void) {
   event.stopPropagation();
@@ -26,68 +38,268 @@ function stopAndSelect(event: ThreeEvent<MouseEvent>, callback: () => void) {
 export function ParcelTerrain({
   parcels,
   onSelect,
+  showBoundaries = false,
 }: {
   parcels: SceneParcel[];
   onSelect(id: string): void;
+  showBoundaries?: boolean;
 }) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   return (
     <>
-      {parcels.map((parcel) => (
-        <group
-          key={parcel.id}
-          position={[parcel.position.x, parcel.position.y, parcel.position.z]}
-        >
-          <RoundedBox
-            args={[WORLD_CELL_SIZE - 0.04, 0.12, WORLD_CELL_SIZE - 0.04]}
-            radius={0.12}
-            smoothness={3}
-            receiveShadow
-            onClick={(event) => stopAndSelect(event, () => onSelect(parcel.id))}
-            onPointerOver={(event) => {
-              event.stopPropagation();
-              document.body.dataset.worldHover = "true";
-            }}
-            onPointerOut={() => {
-              delete document.body.dataset.worldHover;
-            }}
+      {parcels.map((parcel) => {
+        const hovered = hoveredId === parcel.id;
+        const showState = hovered || parcel.selected || showBoundaries;
+        const state = parcelMaterialState(parcel);
+        const edgeColor = parcel.selected
+          ? FRONTIER_COLORS.brass
+          : hovered
+            ? FRONTIER_COLORS.turquoise
+            : parcel.owned
+              ? "#e1c98d"
+              : parcel.purchasable
+                ? FRONTIER_COLORS.success
+                : "#7f7a68";
+        return (
+          <group
+            key={parcel.id}
+            position={[parcel.position.x, parcel.position.y, parcel.position.z]}
           >
-            <meshStandardMaterial
-              color={
-                parcel.selected
-                  ? FRONTIER_COLORS.brass
-                  : parcel.owned
-                    ? stableUnit(parcel.id) > 0.5
-                      ? "#9d8f62"
-                      : "#a99c6a"
-                    : parcel.purchasable
-                      ? "#6d725e"
-                      : "#55574f"
-              }
-              roughness={0.9}
-              metalness={0.02}
-              transparent={!parcel.owned}
-              opacity={parcel.owned ? 1 : parcel.purchasable ? 0.76 : 0.48}
-            />
-          </RoundedBox>
-          {parcel.owned ? (
             <mesh
-              position={[0.3, 0.07, -0.2]}
-              rotation={[-Math.PI / 2, 0, stableUnit(parcel.id, 9) * 2]}
-              raycast={() => null}
+              receiveShadow
+              onClick={(event) =>
+                stopAndSelect(event, () => onSelect(parcel.id))
+              }
+              onPointerOver={(event) => {
+                event.stopPropagation();
+                setHoveredId(parcel.id);
+                document.body.dataset.worldHover = "true";
+              }}
+              onPointerOut={() => {
+                setHoveredId((current) =>
+                  current === parcel.id ? null : current,
+                );
+                delete document.body.dataset.worldHover;
+              }}
+              userData={{
+                assetId:
+                  state === "purchasable"
+                    ? "parcel.purchasable.normal"
+                    : state === "unavailable"
+                      ? "parcel.unavailable.normal"
+                      : "parcel.owned.normal",
+                fallback: true,
+                rendererOnly: true,
+              }}
             >
-              <circleGeometry args={[0.52, 16]} />
-              <meshStandardMaterial
-                color="#8f744f"
-                transparent
-                opacity={0.26}
-                depthWrite={false}
+              <boxGeometry
+                args={[WORLD_CELL_SIZE + 0.015, 0.1, WORLD_CELL_SIZE + 0.015]}
               />
+              <meshStandardMaterial
+                color={parcelMaterialColor(state)}
+                roughness={0.96}
+                metalness={0}
+              />
+              {showState ? (
+                <Edges
+                  scale={1.002}
+                  threshold={12}
+                  color={edgeColor}
+                  linewidth={parcel.selected ? 2 : 1}
+                />
+              ) : null}
             </mesh>
-          ) : null}
-          {parcel.selected ? <SelectionRing radius={0.88} /> : null}
-        </group>
-      ))}
+            {showState ? (
+              <mesh
+                position={[0, 0.056, 0]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                raycast={() => null}
+              >
+                <planeGeometry
+                  args={[WORLD_CELL_SIZE - 0.08, WORLD_CELL_SIZE - 0.08]}
+                />
+                <meshBasicMaterial
+                  color={edgeColor}
+                  transparent
+                  opacity={parcel.selected ? 0.14 : hovered ? 0.09 : 0.035}
+                  depthWrite={false}
+                />
+              </mesh>
+            ) : null}
+            {parcel.owned ? (
+              <mesh
+                position={[0.3, 0.058, -0.2]}
+                rotation={[-Math.PI / 2, 0, stableUnit(parcel.id, 9) * 2]}
+                raycast={() => null}
+              >
+                <circleGeometry args={[0.58, 20]} />
+                <meshStandardMaterial
+                  color="#8f744f"
+                  transparent
+                  opacity={0.13}
+                  depthWrite={false}
+                />
+              </mesh>
+            ) : null}
+            {parcel.selected ? <SelectionRing radius={0.88} /> : null}
+          </group>
+        );
+      })}
     </>
+  );
+}
+
+function GroundPatch({
+  position,
+  scale,
+  color,
+  opacity,
+  assetId,
+}: {
+  position: [number, number, number];
+  scale: [number, number];
+  color: string;
+  opacity: number;
+  assetId: string;
+}) {
+  return (
+    <mesh
+      position={position}
+      rotation={[-Math.PI / 2, 0, -0.48]}
+      scale={[scale[0], scale[1], 1]}
+      raycast={() => null}
+      userData={{ assetId, fallback: true, rendererOnly: true }}
+    >
+      <circleGeometry args={[1, 28]} />
+      <meshStandardMaterial
+        color={color}
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+        roughness={1}
+      />
+    </mesh>
+  );
+}
+
+export function RanchGroundDetails({
+  structures,
+  quality,
+}: {
+  structures: SceneStructure[];
+  quality: "high" | "medium" | "low";
+}) {
+  const troughs = structures.filter((structure) => structure.type === "trough");
+  const workingAreas = structures.filter((structure) =>
+    ["feeder", "trough", "cattle_alley", "squeeze_chute"].includes(
+      structure.type,
+    ),
+  );
+  const trackCount = quality === "low" ? 5 : quality === "medium" ? 8 : 12;
+  const hoofCount = quality === "low" ? 10 : quality === "medium" ? 18 : 28;
+  const tracks = Array.from({ length: trackCount }, (_, index) => ({
+    id: `track-${index}`,
+    x: -4.4 + index * 0.85,
+    z: -0.52 + Math.sin(index * 1.7) * 0.08,
+  }));
+  const hoofMarks = Array.from({ length: hoofCount }, (_, index) => ({
+    id: `hoof-${index}`,
+    x: (stableUnit(`hoof-${index}`, 13) - 0.5) * 8.8,
+    z: (stableUnit(`hoof-${index}`, 29) - 0.5) * 7.2,
+    scale: 0.7 + stableUnit(`hoof-${index}`, 41) * 0.45,
+  }));
+
+  return (
+    <group
+      raycast={() => null}
+      userData={{
+        assetIds: V31_ENVIRONMENT_ASSET_IDS,
+        fallback: true,
+        rendererOnly: true,
+      }}
+    >
+      <RoundedBox
+        args={[1.2, 0.025, 12.5]}
+        radius={0.22}
+        smoothness={4}
+        position={[0, -0.006, 0]}
+        receiveShadow
+        raycast={() => null}
+      >
+        <meshStandardMaterial color="#9a8056" roughness={1} />
+      </RoundedBox>
+      <RoundedBox
+        args={[9.8, 0.028, 1.05]}
+        radius={0.22}
+        smoothness={4}
+        position={[-0.3, -0.004, -0.3]}
+        receiveShadow
+        raycast={() => null}
+      >
+        <meshStandardMaterial color="#9f8559" roughness={1} />
+      </RoundedBox>
+      {workingAreas.map((structure, index) => (
+        <GroundPatch
+          key={`wear-${structure.id}`}
+          position={[
+            structure.position.x + (index % 2 ? 0.18 : -0.12),
+            0.005,
+            structure.position.z + 0.08,
+          ]}
+          scale={[1.18, 0.76]}
+          color="#886b49"
+          opacity={0.23}
+          assetId="texture.corral-worn-ground"
+        />
+      ))}
+      {troughs.map((structure, index) => (
+        <GroundPatch
+          key={`mud-${structure.id}`}
+          position={[
+            structure.position.x + (index % 2 ? -0.12 : 0.16),
+            0.011,
+            structure.position.z + 0.12,
+          ]}
+          scale={[0.92, 0.58]}
+          color="#665544"
+          opacity={0.36}
+          assetId="texture.trough-mud"
+        />
+      ))}
+      <Instances limit={tracks.length} raycast={() => null}>
+        <boxGeometry args={[0.54, 0.014, 0.045]} />
+        <meshBasicMaterial
+          color="#67523b"
+          transparent
+          opacity={0.2}
+          depthWrite={false}
+        />
+        {tracks.map((track, index) => (
+          <Instance
+            key={track.id}
+            position={[track.x, 0.016, track.z]}
+            rotation={[0, index % 2 ? -0.04 : 0.04, 0]}
+          />
+        ))}
+      </Instances>
+      <Instances limit={hoofMarks.length} raycast={() => null}>
+        <circleGeometry args={[0.045, 8]} />
+        <meshBasicMaterial
+          color="#564533"
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
+        {hoofMarks.map((mark) => (
+          <Instance
+            key={mark.id}
+            position={[mark.x, 0.019, mark.z]}
+            rotation={[-Math.PI / 2, 0, mark.scale]}
+            scale={[mark.scale, mark.scale * 0.62, 1]}
+          />
+        ))}
+      </Instances>
+    </group>
   );
 }
 

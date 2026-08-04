@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-08-04T04:08:05.642Z",
+  "targets": {
+    "desktop": "60 FPS on a typical modern desktop",
+    "mobile": "stable 30 FPS or better on a representative mid-range mobile"
+  },
+  "desktop": {
+    "averageFps": 32.4,
+    "p95FrameMs": 32,
+    "maxFrameMs": 32.1,
+    "sampleCount": 59,
+    "devicePixelRatio": 1,
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "mobile": {
+    "averageFps": 32.3,
+    "p95FrameMs": 32.1,
+    "maxFrameMs": 32.2,
+    "sampleCount": 59,
+    "devicePixelRatio": 1,
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  },
+  "methodology": [
+    "A short headless-browser rAF sample is a regression signal, not hardware certification.",
+    "Touch/mobile emulation checks landscape layout and frame pacing but does not reproduce a physical mobile GPU.",
+    "Results are short requestAnimationFrame samples collected while the animated ranch is visible."
+  ],
+  "result": {
+    "desktop": "review",
+    "mobile": "within-target-band"
+  }
+}

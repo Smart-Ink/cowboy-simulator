@@ -11,3 +11,6 @@ package-lock.json
 cowboy_simulator_codex_master_prompt.md
 cowboy_simulator_v2_isometric_3d_master_prompt.md
 public/assets/generated/manifest.json
+cowboy-simulator-v3-assets
+public/assets/v3/runtime
+public/assets/v3/user
