@@ -7,6 +7,15 @@ clusters around a protected center and lower-middle playfield. It changes
 presentation and disclosure only. Simulation, commands, persistence, selection
 authority, and React Three Fiber scene read models remain unchanged.
 
+## Gemini donor comparison
+
+The Gemini-inspired merge is the default presentation after visual and
+collision review. `?hud=current` preserves the original V3.2 shell for
+development comparison and `?hud=merged` selects the merged shell explicitly.
+There is no production-facing comparison control. Changing the query variant
+only updates DOM composition and CSS; the mounted ranch scene and authoritative
+store remain the same instances.
+
 ## Density engine
 
 `src/ui/game-shell/hud-density.ts` resolves the available visual viewport into
@@ -38,6 +47,7 @@ explicitly avoids. The 1366 × 1024 tablet-like target resolves by aspect ratio.
 | Actions     | bottom-center | contextual        | caps actions and places extras under `Más`                |
 | Camera      | bottom-left   | high              | reset only; hidden on phone                               |
 | Build tray  | lower-center  | contextual        | short selector/target/confirm/cancel tray                 |
+| Objectives  | lower-right   | secondary         | three pending goals desktop; collapsed chip on phone      |
 
 All cluster roots use `data-hud-slot`. Development diagnostics read these
 bounds once after relevant state changes and report intersections among the

@@ -1,0 +1,61 @@
+/* Central game-HUD tokens. Runtime art can replace each surface token without
+   changing component geometry or live DOM content. */
+
+.v31-game-shell {
+  --game-hud-background: rgb(74 42 20 / 94%);
+  --game-hud-background-raised: rgb(103 58 25 / 96%);
+  --game-hud-border: #3b210e;
+  --game-hud-border-highlight: #d9a84e;
+  --game-panel-inner-fill: rgb(253 232 183 / 92%);
+  --game-panel-inner-muted: rgb(229 196 132 / 78%);
+  --game-control-active: #2f8c72;
+  --game-action-primary: #d98a20;
+  --game-action-primary-highlight: #ffc35a;
+  --game-action-secondary: #3f718d;
+  --game-warning: #e3a329;
+  --game-danger: #ba4435;
+  --game-success: #4d8b4e;
+  --game-resource-capsule: rgb(47 29 16 / 94%);
+  --game-resource-capsule-border: #a96822;
+  --game-gold-text: #e8bd6c;
+  --game-gold-bright: #f6c44f;
+  --game-gold-deep: #c8751b;
+  --game-gold-highlight: #ffd979;
+  --game-success-bright: #58ad68;
+  --game-success-highlight: #8ed27c;
+  --game-success-selected: #67ba70;
+  --game-success-selected-border: #9bdb88;
+  --game-secondary-bright: #6f9db1;
+  --game-secondary-border: #243d4b;
+  --game-danger-bright: #e36854;
+  --game-danger-border: #61261f;
+  --game-input-fill: #f7dfa9;
+  --game-cream: #fff0c9;
+  --game-ink: #2d2016;
+  --game-ink-muted: #6d543b;
+  --game-water: #5ac7df;
+  --game-icon-size: 20px;
+  --game-panel-padding: 12px;
+  --game-compact-spacing: 6px;
+  --game-corner-radius: 14px;
+  --game-corner-radius-small: 9px;
+  --game-shadow: 0 10px 0 rgb(41 22 8 / 28%), 0 18px 34px rgb(16 12 8 / 32%);
+  --game-shadow-compact:
+    0 4px 0 rgb(41 22 8 / 32%), 0 8px 18px rgb(16 12 8 / 28%);
+  --game-pixel-outline:
+    0 0 0 2px var(--game-hud-border), inset 0 2px rgb(255 255 255 / 18%);
+  --game-translucent-management-surface: rgb(245 218 164 / 84%);
+  --game-hud-frame-image: none;
+  --game-objective-frame-image: none;
+  --game-command-frame-image: none;
+  --game-resource-frame-image: none;
+  --game-select-arrow: linear-gradient(
+    45deg,
+    transparent 50%,
+    currentcolor 50%
+  );
+}
+
+.v31-game-shell [data-v3-asset-slot] {
+  image-rendering: pixelated;
+}

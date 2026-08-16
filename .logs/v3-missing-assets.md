@@ -1,6 +1,6 @@
 # Cowboy Simulator V3 Missing Assets
 
-Generated: 2026-08-04T04:12:04.343Z
+Generated: 2026-08-16T04:29:30.381Z
 
 10 approved user assets are integrated. Explicit compatible fallbacks cover the remaining visual gaps.
 

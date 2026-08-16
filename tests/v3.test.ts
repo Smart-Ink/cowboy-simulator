@@ -262,9 +262,9 @@ describe("V3 authoritative visual variants", () => {
         rendererOnly: boolean;
       }>;
     };
-    expect(manifest.assets).toHaveLength(75);
+    expect(manifest.assets).toHaveLength(79);
     expect(new Set(manifest.assets.map((asset) => asset.assetId)).size).toBe(
-      75,
+      79,
     );
     expect(
       manifest.assets.every(
@@ -281,7 +281,7 @@ describe("V3 authoritative visual variants", () => {
     ).toBe(true);
     expect(
       manifest.assets.filter((asset) => asset.category === "ui"),
-    ).toHaveLength(54);
+    ).toHaveLength(58);
     expect(
       manifest.assets.filter((asset) => asset.category === "environment"),
     ).toHaveLength(21);

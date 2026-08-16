@@ -9,6 +9,8 @@ import "./v2-overrides.css";
 import "./v3-overrides.css";
 import "./v3-1-overrides.css";
 import "./v3-2-overrides.css";
+import "./game-hud-tokens.css";
+import "./gemini-merged-hud.css";
 
 export const metadata: Metadata = {
   title: "Cowboy Simulator V3.2 · Rancho La Frontera",
