@@ -88,6 +88,8 @@ import {
 } from "@/src/ui/game-shell/OrientationGate";
 import { isPhoneDensity, useHudDensity } from "@/src/ui/game-shell/hud-density";
 import { HudLayoutDebug } from "@/src/ui/game-shell/HudLayoutDebug";
+import { ScenarioObjectivePanel } from "@/src/ui/game-shell/ScenarioObjectivePanel";
+import { useHudVariant } from "@/src/ui/game-shell/hud-variant";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -222,6 +224,7 @@ function TimeControls({
     return (
       <div
         className="time-controls time-controls--compact"
+        data-v3-asset-slot="hud.frame.time-controls"
         aria-label="Controles compactos del tiempo"
       >
         <button
@@ -257,7 +260,11 @@ function TimeControls({
       { speed: 12, label: "12×" },
     ];
   return (
-    <div className="time-controls" aria-label="Controles del tiempo">
+    <div
+      className="time-controls"
+      data-v3-asset-slot="hud.frame.time-controls"
+      aria-label="Controles del tiempo"
+    >
       {controls.map(({ speed, label, icon: Icon }) => (
         <button
           key={speed}
@@ -1097,6 +1104,7 @@ function RanchView({
           className="build-strip"
           data-testid="v2-build-mode"
           data-hud-slot="build"
+          data-v3-asset-slot="hud.frame.build-tray"
         >
           <div>
             <span className="eyebrow">Modo construcción</span>
@@ -2931,12 +2939,21 @@ export default function GameApp() {
   } = useGameStore();
   const portraitOrientation = usePortraitOrientation();
   const hudDensity = useHudDensity();
+  const hudVariant = useHudVariant();
   const phoneHud = isPhoneDensity(hudDensity);
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [resourceMenuOpen, setResourceMenuOpen] = useState(false);
   const [systemMenuOpen, setSystemMenuOpen] = useState(false);
   const [expandedOverlayRoute, setExpandedOverlayRoute] =
     useState<RouteKey | null>(null);
+  const [objectiveDisclosure, setObjectiveDisclosure] = useState(() => ({
+    density: hudDensity,
+    expanded: !phoneHud,
+  }));
+  const objectivesOpen =
+    objectiveDisclosure.density === hudDensity
+      ? objectiveDisclosure.expanded
+      : !phoneHud;
   const clientReady = useSyncExternalStore(
     subscribeToHydration,
     () => true,
@@ -3122,11 +3139,14 @@ export default function GameApp() {
       data-v31-orientation={portraitOrientation ? "portrait" : "landscape"}
       data-hud-density={hudDensity}
       data-hud-phone={phoneHud ? "true" : "false"}
+      data-hud-variant={hudVariant}
+      data-gemini-authority="presentation-only"
     >
       <header className="topbar v31-hud-layer">
         <div
           className="v31-hud-cluster v31-identity-cluster"
           data-hud-slot="identity"
+          data-v3-asset-slot="hud.frame.identity"
         >
           <div className="brand-block">
             <Image
@@ -3175,6 +3195,7 @@ export default function GameApp() {
           aria-label="Recursos del rancho"
           data-hud-slot="resources"
           data-expanded={resourceMenuOpen ? "true" : "false"}
+          data-v3-asset-slot="hud.frame.resource-ribbon"
         >
           <Metric
             label={es.common.cash}
@@ -3250,6 +3271,7 @@ export default function GameApp() {
         <div
           className="v31-hud-cluster v31-control-cluster"
           data-hud-slot="system"
+          data-v3-asset-slot="hud.frame.system-controls"
         >
           <TimeControls
             game={game}
@@ -3367,6 +3389,7 @@ export default function GameApp() {
         aria-label="Navegación principal"
         data-open={launcherOpen ? "true" : "false"}
         data-hud-slot="launcher"
+        data-v3-asset-slot="hud.frame.command-dock"
       >
         <button
           type="button"
@@ -3454,6 +3477,20 @@ export default function GameApp() {
           </div>
         ) : null}
       </main>
+      {hudVariant === "merged" &&
+      mode === "simulation" &&
+      route === "ranch" &&
+      !selection &&
+      !buildUi.active ? (
+        <ScenarioObjectivePanel
+          scenario={game.scenario}
+          expanded={objectivesOpen}
+          onExpandedChange={(expanded) =>
+            setObjectiveDisclosure({ density: hudDensity, expanded })
+          }
+          onOpenScenario={() => navigate("scenarios")}
+        />
+      ) : null}
       {toast ? (
         <NotificationFrame tone={toast.type}>
           {toast.type === "success" ? <CheckCircle2 /> : <AlertTriangle />}
@@ -3472,7 +3509,7 @@ export default function GameApp() {
       />
       <HudLayoutDebug
         density={hudDensity}
-        layoutRevision={`${route}:${selection?.kind ?? "none"}:${launcherOpen}:${buildUi.active}:${overlayExpanded}`}
+        layoutRevision={`${hudVariant}:${route}:${selection?.kind ?? "none"}:${launcherOpen}:${buildUi.active}:${overlayExpanded}:${objectivesOpen}`}
       />
     </div>
   );

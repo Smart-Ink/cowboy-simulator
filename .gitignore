@@ -24,6 +24,10 @@
 !/.logs/v3-ui-missing-assets.md
 !/.logs/v3-environment-missing-assets.md
 !/.logs/v3-2-layout-report.json
+!/.logs/gemini-merge-layout-report.json
+!/.logs/gemini-merge-missing-assets.md
+!/.logs/screenshots/gemini-merge/
+!/.logs/screenshots/gemini-merge/*.png
 
 # Python asset-tool caches
 __pycache__/

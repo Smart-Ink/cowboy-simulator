@@ -31,6 +31,7 @@ describe("V3 persistent shell", () => {
 
   beforeEach(() => {
     vi.stubGlobal("scrollTo", vi.fn());
+    window.history.replaceState({}, "", "/");
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       value: 1_440,
@@ -80,6 +81,35 @@ describe("V3 persistent shell", () => {
       "aria-modal",
       "false",
     );
+  });
+
+  it("switches comparison HUDs without remounting the ranch scene", () => {
+    window.history.replaceState({}, "", "/?hud=current");
+    render(<GameApp />);
+    const initialScene = screen.getByTestId("mock-ranch-scene");
+    expect(screen.getByTestId("game-shell")).toHaveAttribute(
+      "data-hud-variant",
+      "current",
+    );
+    expect(
+      screen.queryByRole("complementary", { name: "Objetivos del escenario" }),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      window.history.replaceState({}, "", "/?hud=merged");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(screen.getByTestId("game-shell")).toHaveAttribute(
+      "data-hud-variant",
+      "merged",
+    );
+    expect(
+      screen.getByRole("complementary", { name: "Objetivos del escenario" }),
+    ).toBeVisible();
+    expect(
+      initialScene.isSameNode(screen.getByTestId("mock-ranch-scene")),
+    ).toBe(true);
   });
 
   it("closes a nonblocking surface with Escape and restores launcher focus", () => {

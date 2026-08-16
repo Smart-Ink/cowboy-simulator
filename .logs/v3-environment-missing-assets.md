@@ -1,6 +1,6 @@
 # Cowboy Simulator V3.1 Environment Missing Assets
 
-Generated: 2026-08-04T04:12:04.343Z
+Generated: 2026-08-16T04:29:30.381Z
 
 This targeted report excludes worker, cattle, vehicle, and UI animation art. Every listed treatment is renderer-only and currently resolves to a shared procedural material, instanced decal, outline, or contact shadow.
 

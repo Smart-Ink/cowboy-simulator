@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-08-04T04:08:05.642Z",
+  "generatedAt": "2026-08-16T04:35:05.877Z",
   "targets": {
     "desktop": "60 FPS on a typical modern desktop",
     "mobile": "stable 30 FPS or better on a representative mid-range mobile"
   },
   "desktop": {
-    "averageFps": 32.4,
-    "p95FrameMs": 32,
-    "maxFrameMs": 32.1,
-    "sampleCount": 59,
+    "averageFps": 59.3,
+    "p95FrameMs": 16.8,
+    "maxFrameMs": 33.4,
+    "sampleCount": 107,
     "devicePixelRatio": 1,
     "viewport": {
       "width": 1920,
@@ -16,10 +16,10 @@
     }
   },
   "mobile": {
-    "averageFps": 32.3,
-    "p95FrameMs": 32.1,
-    "maxFrameMs": 32.2,
-    "sampleCount": 59,
+    "averageFps": 60.5,
+    "p95FrameMs": 16.7,
+    "maxFrameMs": 16.8,
+    "sampleCount": 109,
     "devicePixelRatio": 1,
     "viewport": {
       "width": 844,
@@ -32,7 +32,7 @@
     "Results are short requestAnimationFrame samples collected while the animated ranch is visible."
   ],
   "result": {
-    "desktop": "review",
+    "desktop": "within-target-band",
     "mobile": "within-target-band"
   }
 }

@@ -1,10 +1,10 @@
 # Cowboy Simulator V3.2 UI Missing Assets
 
-Generated: 2026-08-04T04:12:04.343Z
+Generated: 2026-08-16T04:29:30.381Z
 
 This targeted report excludes worker, cattle, vehicle, and environment animation gaps. The approved ranch crest and primary overlay frame are integrated and therefore omitted.
 
-All 54 listed slots have dimension-compatible local fallbacks and remain missing as approved user artwork. Fallbacks do not block local gameplay and are not approved final assets.
+All 58 listed slots have dimension-compatible local fallbacks and remain missing as approved user artwork. Fallbacks do not block local gameplay and are not approved final assets.
 
 ## desktop HUD
 

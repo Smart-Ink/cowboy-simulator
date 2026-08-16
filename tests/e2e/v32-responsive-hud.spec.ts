@@ -69,6 +69,30 @@ async function quickSelect(page: Page, name: string) {
   await button.evaluate((element) => element.blur());
 }
 
+async function expectNoVisualOverlap(
+  page: Page,
+  leftSelector: string,
+  rightSelector: string,
+) {
+  const overlaps = await page.evaluate(
+    ([leftTarget, rightTarget]) => {
+      const left = document.querySelector<HTMLElement>(leftTarget);
+      const right = document.querySelector<HTMLElement>(rightTarget);
+      if (!left || !right) return false;
+      const leftBounds = left.getBoundingClientRect();
+      const rightBounds = right.getBoundingClientRect();
+      return !(
+        leftBounds.right <= rightBounds.left ||
+        leftBounds.left >= rightBounds.right ||
+        leftBounds.bottom <= rightBounds.top ||
+        leftBounds.top >= rightBounds.bottom
+      );
+    },
+    [leftSelector, rightSelector] as const,
+  );
+  expect(overlaps).toBe(false);
+}
+
 async function sampleAnimationPerformance(page: Page) {
   return page.evaluate(
     () =>
@@ -149,6 +173,9 @@ async function collectLayout(page: Page, label: string) {
       ["actions", "hint"],
       ["camera", "actions"],
       ["launcher", "camera"],
+      ["objectives", "inspector"],
+      ["objectives", "actions"],
+      ["objectives", "launcher"],
       ["overlay", "identity"],
       ["overlay", "resources"],
       ["overlay", "system"],
@@ -330,7 +357,14 @@ test("@v3.2 required viewport layout report and desktop/tablet evidence", async 
   await quickSelect(page, "Bebedero Sur");
   await capture(page, testInfo, "tablet-inspector");
   await page.getByRole("button", { name: "Cerrar inspector" }).click();
-  await navigate(page, "Construir");
+  const tabletLauncher = await openLauncher(page);
+  await expectNoVisualOverlap(
+    page,
+    ".merged-objectives",
+    ".v31-management-launcher nav",
+  );
+  await tabletLauncher.getByRole("button", { name: "Construir" }).click();
+  await expect(tabletLauncher).toHaveAttribute("data-open", "false");
   await page
     .getByLabel("Celda de construcción", { exact: true })
     .selectOption("parcel-1-2");

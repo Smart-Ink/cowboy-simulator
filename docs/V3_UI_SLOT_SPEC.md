@@ -6,7 +6,7 @@ The WebGL ranch occupies `100vw × 100dvh`. HUD roots do not participate in page
 
 The approved `ui.frame.primary-overlay` raster is used as a border-only nine-slice. Its center is not raster-filled, allowing a translucent DOM background to preserve ranch context.
 
-V3.2 finalizes 54 manifest-backed UI slots. The detailed dimensions,
+V3.2 plus the Gemini merge finalizes 58 manifest-backed UI slots. The detailed dimensions,
 nine-slice requirements, breakpoint sharing rules, and phone-specific needs are
 generated in `.logs/v3-ui-missing-assets.md`. Density mappings and active
 component dimensions in
@@ -15,18 +15,22 @@ legacy V3.1 breakpoint summary below where they differ.
 
 ## Runtime dimensions
 
-| Slot               |                       Desktop |               Landscape phone |              Tablet landscape | Missing asset ID                    |
-| ------------------ | ----------------------------: | ----------------------------: | ----------------------------: | ----------------------------------- |
-| Identity cluster   |                   285 × 62 px |                   145 × 52 px |                   250 × 58 px | `hud.frame.identity`                |
-| Resource ribbon    |             up to 690 × 58 px |               360–510 × 50 px |             up to 620 × 56 px | `hud.frame.resource-ribbon`         |
-| Time controls      |                   142 × 46 px |                   116 × 40 px |                   132 × 44 px | `hud.frame.time-controls`           |
-| System controls    |                   164 × 46 px |               108–144 × 40 px |                   156 × 44 px | `hud.frame.system-controls`         |
-| Launcher toggle    |                    52 × 52 px |                    46 × 46 px |                    52 × 52 px | `hud.frame.management-launcher`     |
-| Expanded launcher  |            270 × up to 620 px |             218 × up to 88dvh |             270 × up to 74dvh | `hud.frame.management-launcher`     |
-| Context dock       |               content × 52 px |               content × 46 px |               content × 52 px | `hud.frame.contextual-dock`         |
-| Inspector          | 330 × up to viewport − 105 px |  up to 280 × viewport − 64 px |       330 × viewport − 100 px | `hud.frame.inspector`               |
-| Primary overlay    | up to 72vw × viewport − 96 px | up to 71vw × viewport − 60 px | up to 72vw × viewport − 86 px | approved `ui.frame.primary-overlay` |
-| Rotate-device gate |                100vw × 100dvh |                 portrait only |                 portrait only | `ui.frame.rotate-device-gate`       |
+| Slot                |                       Desktop |               Landscape phone |              Tablet landscape | Missing asset ID                    |
+| ------------------- | ----------------------------: | ----------------------------: | ----------------------------: | ----------------------------------- |
+| Identity cluster    |                   285 × 62 px |                   145 × 52 px |                   250 × 58 px | `hud.frame.identity`                |
+| Resource ribbon     |             up to 690 × 58 px |               360–510 × 50 px |             up to 620 × 56 px | `hud.frame.resource-ribbon`         |
+| Time controls       |                   142 × 46 px |                   116 × 40 px |                   132 × 44 px | `hud.frame.time-controls`           |
+| System controls     |                   164 × 46 px |               108–144 × 40 px |                   156 × 44 px | `hud.frame.system-controls`         |
+| Launcher toggle     |                    52 × 52 px |                    46 × 46 px |                    52 × 52 px | `hud.frame.management-launcher`     |
+| Expanded launcher   |            270 × up to 620 px |             218 × up to 88dvh |             270 × up to 74dvh | `hud.frame.management-launcher`     |
+| Merged command dock |                  620 × 134 px |                  330 × 286 px |                  430 × 180 px | `hud.frame.command-dock`            |
+| Objective panel     |                  292 × 190 px |         250 × 260 px expanded |                  292 × 190 px | `hud.frame.objective-panel`         |
+| Objective chip      |                   292 × 76 px |                   218 × 72 px |                   250 × 72 px | `hud.frame.objective-chip`          |
+| Build tray          |            up to 900 × 104 px |            up to 670 × 100 px |            up to 780 × 104 px | `hud.frame.build-tray`              |
+| Context dock        |               content × 52 px |               content × 46 px |               content × 52 px | `hud.frame.contextual-dock`         |
+| Inspector           | 330 × up to viewport − 105 px |  up to 280 × viewport − 64 px |       330 × viewport − 100 px | `hud.frame.inspector`               |
+| Primary overlay     | up to 72vw × viewport − 96 px | up to 71vw × viewport − 60 px | up to 72vw × viewport − 86 px | approved `ui.frame.primary-overlay` |
+| Rotate-device gate  |                100vw × 100dvh |                 portrait only |                 portrait only | `ui.frame.rotate-device-gate`       |
 
 ## Control and icon sizes
 

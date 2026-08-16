@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Harvest Haven - Cowboy Simulator</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@400;600;700;800&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            background-color: #0f1c08;
+            color: #ffffff;
+            overflow: hidden;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Rich Wooden UI Panels matching Concept Art */
+        .wood-hud {
+            background: linear-gradient(180deg, #8b5a2b 0%, #5c350d 100%);
+            border: 3px solid #3d2105;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 6px 16px rgba(0,0,0,0.6);
+        }
+        .wood-panel {
+            background: #5c350d;
+            background-image: radial-gradient(#784c20 15%, transparent 16%), radial-gradient(#4a2c11 15%, transparent 16%);
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
+            border: 4px solid #3d2105;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.7), 0 10px 25px rgba(0,0,0,0.7);
+        }
+        .wood-card {
+            background: rgba(41, 23, 7, 0.92);
+            border: 2px solid #8b5a2b;
+            box-shadow: inset 0 1px 3px rgba(255,255,255,0.15);
+        }
+        
+        /* Vibrant Action Buttons */
+        .wood-btn {
+            background: linear-gradient(180deg, #f5a623 0%, #d47a12 100%);
+            border: 2px solid #3d2105;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #261302;
+            text-shadow: 1px 1px 0 #261302;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        .wood-btn:hover {
+            filter: brightness(1.15);
+            transform: translateY(-2px);
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 6px 0 #261302;
+        }
+        .wood-btn:active {
+            transform: translateY(2px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 0 #261302;
+        }
+        
+        .green-btn {
+            background: linear-gradient(180deg, #7ed321 0%, #4a8c13 100%);
+            border: 2px solid #1c4d0a;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #0f2c05;
+            text-shadow: 1px 1px 0 #0f2c05;
+        }
+        .blue-btn {
+            background: linear-gradient(180deg, #4a90e2 0%, #1e51a4 100%);
+            border: 2px solid #0a3a4d;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #041824;
+            text-shadow: 1px 1px 0 #041824;
+        }
+        .red-btn {
+            background: linear-gradient(180deg, #d0021b 0%, #900010 100%);
+            border: 2px solid #4c0519;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #28020d;
+            text-shadow: 1px 1px 0 #28020d;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2a1807;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d47a12;
+            border-radius: 4px;
+            border: 2px solid #2a1807;
+        }
+        
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .floating-text {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 1.4s forwards ease-out;
+            font-weight: 900;
+            text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            25% { transform: translateY(-20px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1); }
+        }
+
+        .modal-active {
+            display: flex !important;
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Shiny HUD Badges */
+        .hud-badge {
+            background: linear-gradient(180deg, #42260c 0%, #201103 100%);
+            border: 2px solid #b36e22;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Entity Hover Tooltip Box */
+        #entity-hover-tooltip {
+            position: absolute;
+            pointer-events: none;
+            transform: translate(-50%, -100%);
+            z-index: 40;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden flex flex-col justify-between bg-emerald-950">
+
+    <!-- TOP HUD BAR -->
+    <header class="relative z-20 w-full px-3 py-2 wood-hud text-white flex flex-wrap items-center justify-between shadow-2xl">
+        <!-- Ranch Logo & Level Badge -->
+        <div class="flex items-center space-x-3">
+            <div class="relative flex items-center justify-center w-12 h-12 bg-amber-500 rounded-2xl border-2 border-amber-200 shadow-lg">
+                <i class="fa-solid fa-wheat-awn text-amber-950 text-2xl drop-shadow"></i>
+                <span class="absolute -bottom-1 -right-1 bg-blue-600 text-white font-extrabold text-[10px] px-1.5 py-0.2 rounded-full border border-white">N15</span>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span id="ranch-name" class="font-extrabold text-amber-200 text-base drop-shadow-md tracking-wide">Rancho La Frontera</span>
+                    <button id="start-tutorial-btn" class="wood-btn green-btn px-2.5 py-1 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 shadow" title="Iniciar Tutorial Guiado">
+                        <i class="fa-solid fa-graduation-cap text-yellow-300"></i> Tutorial
+                    </button>
+                </div>
+                <div class="flex items-center space-x-2 text-xs text-amber-300 font-mono font-bold">
+                    <span id="clock-day"><i class="fa-regular fa-calendar-check text-yellow-400 mr-1"></i>Día 1</span>
+                    <span>•</span>
+                    <span id="clock-time"><i class="fa-regular fa-clock text-yellow-400 mr-1"></i>06:00 UTC</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation Speed Controls -->
+        <div class="flex items-center space-x-1 my-1 sm:my-0 hud-badge p-1 rounded-2xl border border-amber-700">
+            <button id="speed-pause" class="speed-btn wood-btn red-btn px-3 py-1 rounded-xl text-xs font-bold" title="Pausa"><i class="fa-solid fa-pause"></i></button>
+            <button id="speed-1x" class="speed-btn wood-btn green-btn px-3 py-1 rounded-xl text-xs font-bold" title="1x Velocidad">1x</button>
+            <button id="speed-4x" class="speed-btn wood-btn px-3 py-1 rounded-xl text-xs font-bold" title="4x Velocidad">4x</button>
+            <button id="speed-12x" class="speed-btn wood-btn px-3 py-1 rounded-xl text-xs font-bold" title="12x Velocidad">12x</button>
+        </div>
+
+        <!-- Resources & Key Stats Badges -->
+        <div class="flex items-center space-x-2 sm:space-x-3 text-xs">
+            <!-- Cash -->
+            <div class="hud-badge px-3 py-1.5 rounded-2xl flex items-center space-x-2 border-2 border-yellow-500/60" title="Efectivo disponible">
+                <div class="w-6 h-6 rounded-full bg-yellow-400 flex items-center justify-center border border-yellow-100 shadow">
+                    <i class="fa-solid fa-coins text-amber-900 text-xs font-bold"></i>
+                </div>
+                <span id="hud-cash" class="font-black text-yellow-300 text-sm tracking-wide">$250,000 MXN</span>
+            </div>
+
+            <!-- Cattle Count -->
+            <div class="hud-badge px-3 py-1.5 rounded-2xl flex items-center space-x-2 border-2 border-amber-600/60" title="Cabezas de ganado activas">
+                <div class="w-6 h-6 rounded-full bg-amber-600 flex items-center justify-center border border-amber-200 shadow">
+                    <i class="fa-solid fa-cow text-amber-100 text-xs"></i>
+                </div>
+                <span id="hud-cattle-count" class="font-black text-amber-200 text-sm">12</span>
+            </div>
+
+            <!-- Water Stock -->
+            <div class="hud-badge px-3 py-1.5 rounded-2xl flex items-center space-x-2 border-2 border-cyan-500/60 hidden md:flex" title="Reserva central de agua">
+                <i class="fa-solid fa-droplet text-cyan-400 text-base drop-shadow"></i>
+                <span id="hud-water-stock" class="font-black text-cyan-200 text-xs">40,000 L</span>
+            </div>
+
+            <!-- Total Feed Stock -->
+            <div class="hud-badge px-3 py-1.5 rounded-2xl flex items-center space-x-2 border-2 border-amber-500/60 hidden lg:flex" title="Alimento en almacén">
+                <i class="fa-solid fa-wheat-awn text-amber-400 text-base drop-shadow"></i>
+                <span id="hud-feed-stock" class="font-black text-amber-200 text-xs">6,500 kg</span>
+            </div>
+        </div>
+
+        <!-- System Controls -->
+        <div class="flex items-center space-x-2">
+            <button id="foreman-alerts-btn" class="wood-btn px-3 py-1.5 rounded-2xl flex items-center space-x-1 text-xs font-black relative" title="Alertas de Capataz">
+                <i class="fa-solid fa-bell text-yellow-300"></i>
+                <span id="alert-count-badge" class="bg-red-600 text-white text-[10px] px-1.5 py-0.2 rounded-full border border-red-200 shadow">3</span>
+            </button>
+            <button id="open-settings-btn" class="wood-btn px-3 py-1.5 rounded-2xl text-xs font-black" title="Configuración">
+                <i class="fa-solid fa-gear text-amber-100"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CANVAS & OVERLAY INTERFACE -->
+    <main class="relative flex-1 w-full h-full overflow-hidden">
+        <canvas id="game-canvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- INTERACTIVE TUTORIAL OVERLAY BANNER -->
+        <div id="tutorial-overlay" class="absolute top-4 left-1/2 -translate-x-1/2 z-40 w-11/12 max-w-xl wood-panel rounded-3xl p-4 text-white shadow-2xl border-2 border-yellow-500 hidden">
+            <div class="flex items-start justify-between gap-3 border-b border-amber-800 pb-2 mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-amber-600 border-2 border-amber-300 flex items-center justify-center text-xl shadow">🤠</div>
+                    <div>
+                        <span class="text-[10px] uppercase font-extrabold text-amber-400 tracking-wider">Capataz Mateo Herrera • Guía del Rancho</span>
+                        <h3 id="tut-step-title" class="font-black text-amber-100 text-sm sm:text-base">Paso 1: Bienvenido al Rancho</h3>
+                    </div>
+                </div>
+                <button id="tut-close-btn" class="text-amber-300 hover:text-white text-xs font-bold bg-amber-950 px-2 py-1 rounded-lg border border-amber-700">Saltar</button>
+            </div>
+            <p id="tut-step-desc" class="text-xs text-amber-200 leading-relaxed mb-3">¡Hola patrón! Bienvenido a Rancho La Frontera. Vamos a enseñarte a operar y hacer prosperar este rancho paso a paso.</p>
+            <div class="flex items-center justify-between pt-1">
+                <span id="tut-step-badge" class="text-[10px] bg-amber-950 px-2.5 py-1 rounded-full text-yellow-400 font-mono font-bold">Paso 1 / 6</span>
+                <div class="flex space-x-2">
+                    <button id="tut-prev-btn" class="wood-btn px-3 py-1 rounded-xl text-xs font-bold hidden">Anterior</button>
+                    <button id="tut-next-btn" class="wood-btn green-btn px-4 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1">Siguiente <i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hover Entity Tooltip Banner -->
+        <div id="entity-hover-tooltip" class="hidden wood-card px-3 py-1.5 rounded-xl border border-amber-500 shadow-2xl flex items-center gap-2 text-xs font-bold text-amber-200 backdrop-blur-sm">
+            <span id="hover-tooltip-icon" class="text-base">🐄</span>
+            <span id="hover-tooltip-text">Vaca (LF-201)</span>
+        </div>
+
+        <!-- Dynamic Entity Inspector Panel -->
+        <aside id="entity-inspector" class="absolute top-4 left-4 z-10 w-72 sm:w-80 wood-panel rounded-3xl p-4 text-white hidden shadow-2xl">
+            <div class="flex items-center justify-between border-b-2 border-amber-900 pb-2 mb-2">
+                <span id="inspector-title" class="font-black text-amber-200 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-yellow-400"></i> Inspección
+                </span>
+                <button id="close-inspector" class="text-amber-300 hover:text-white text-base font-bold bg-amber-950 w-7 h-7 rounded-full flex items-center justify-center border border-amber-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="inspector-content" class="space-y-2 text-xs"></div>
+            <div id="inspector-actions" class="mt-3 pt-2 border-t border-amber-900/80 flex flex-wrap gap-2"></div>
+        </aside>
+
+        <!-- Construction Tray -->
+        <div id="build-tray" class="absolute top-4 left-1/2 -translate-x-1/2 z-10 wood-panel px-5 py-2.5 rounded-3xl text-white hidden flex items-center space-x-3 border-2 border-amber-600 shadow-2xl">
+            <span class="font-extrabold text-amber-200 text-xs flex items-center gap-2">
+                <i class="fa-solid fa-hammer text-yellow-400"></i> Modo Construcción:
+            </span>
+            <select id="build-structure-select" class="bg-amber-950 border-2 border-amber-700 text-amber-100 px-3 py-1 rounded-xl text-xs font-bold outline-none">
+                <option value="feeder">Comedero ($8,500)</option>
+                <option value="trough">Bebedero ($11,000)</option>
+                <option value="gate">Portón ($6,500)</option>
+                <option value="corral_ext">Extensión Corral ($22,000)</option>
+                <option value="water_tank">Tanque Agua ($35,000)</option>
+                <option value="feed_storage">Almacén Alimento ($28,000)</option>
+            </select>
+            <button id="cancel-build-btn" class="wood-btn red-btn px-3 py-1 rounded-xl text-xs font-bold">Cancelar</button>
+        </div>
+
+        <!-- Active Task/Goal Floating Box -->
+        <div id="active-goal-box" class="absolute bottom-4 right-4 z-10 w-64 sm:w-72 wood-panel rounded-3xl p-3 text-white shadow-2xl border-2 border-amber-700 hidden sm:block">
+            <div class="flex items-center justify-between border-b border-amber-800 pb-1.5 mb-2">
+                <span class="font-extrabold text-amber-200 text-xs uppercase flex items-center gap-1.5">
+                    <i class="fa-solid fa-star text-yellow-400"></i> Tareas y Metas
+                </span>
+                <span class="text-[10px] bg-amber-950 px-2 py-0.5 rounded-full text-amber-300 font-mono">Día <span id="goal-box-day">1</span>/30</span>
+            </div>
+            <div id="goal-box-items" class="space-y-1.5 text-[11px]"></div>
+        </div>
+
+        <!-- Floating Text Container -->
+        <div id="floating-layer" class="absolute inset-0 pointer-events-none z-30"></div>
+    </main>
+
+    <!-- BOTTOM ACTION DOCK BAR -->
+    <footer class="relative z-20 w-full wood-hud p-2 flex items-center justify-between shadow-2xl border-t-4 border-amber-950">
+        <div class="flex items-center space-x-2 sm:space-x-3 overflow-x-auto py-1 max-w-full">
+            <button id="nav-ranch" class="wood-btn green-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-map text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Rancho</span>
+            </button>
+            <button id="nav-crops" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-wheat-awn text-amber-200 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Cultivos</span>
+            </button>
+            <button id="nav-cattle" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-cow text-amber-100 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Ganado</span>
+            </button>
+            <button id="nav-resources" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-boxes-stacked text-yellow-300 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Insumos</span>
+            </button>
+            <button id="nav-tasks" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-clipboard-check text-cyan-300 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Tareas</span>
+            </button>
+            <button id="nav-staff" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-users-gear text-emerald-300 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Personal</span>
+            </button>
+            <button id="nav-finances" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-chart-line text-green-300 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Finanzas</span>
+            </button>
+            <button id="nav-scenario" class="wood-btn px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[70px] sm:min-w-[80px]">
+                <i class="fa-solid fa-trophy text-amber-300 text-lg mb-0.5"></i>
+                <span class="text-[11px] font-black">Metas 30d</span>
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-2 pl-2">
+            <button id="toggle-build-mode-btn" class="wood-btn blue-btn px-4 py-2 rounded-2xl font-black text-white flex items-center space-x-2 text-xs shadow-lg">
+                <i class="fa-solid fa-hammer text-lg text-yellow-300"></i>
+                <span class="hidden sm:inline uppercase">Construir</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- CATTLE ROSTER MODAL -->
+    <div id="modal-cattle" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-4xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-cow text-amber-400"></i> Inventario de Ganado de Registro
+            </h2>
+            <div class="flex flex-wrap gap-2 mb-3">
+                <button onclick="filterCattle('all')" class="cattle-filter-btn wood-btn green-btn px-3 py-1 rounded-xl text-xs font-bold">Todos</button>
+                <button onclick="filterCattle('sale_ready')" class="cattle-filter-btn wood-btn px-3 py-1 rounded-xl text-xs font-bold">Listos para Venta ✨</button>
+                <button onclick="filterCattle('north')" class="cattle-filter-btn wood-btn px-3 py-1 rounded-xl text-xs font-bold">Corral Norte</button>
+                <button onclick="filterCattle('south')" class="cattle-filter-btn wood-btn px-3 py-1 rounded-xl text-xs font-bold">Corral Sur</button>
+            </div>
+            <div id="cattle-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- TASKS MODAL -->
+    <div id="modal-tasks" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-4xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-clipboard-list text-cyan-400"></i> Tablero Operativo de Tareas
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1">
+                <div class="wood-card p-3 rounded-2xl flex flex-col">
+                    <h3 class="font-extrabold text-amber-300 text-xs uppercase mb-2 border-b border-amber-800 pb-1 flex items-center justify-between">
+                        <span>En Cola</span>
+                        <i class="fa-solid fa-hourglass-start text-yellow-400"></i>
+                    </h3>
+                    <div id="tasks-col-queued" class="space-y-2 flex-1"></div>
+                </div>
+                <div class="wood-card p-3 rounded-2xl flex flex-col">
+                    <h3 class="font-extrabold text-cyan-300 text-xs uppercase mb-2 border-b border-amber-800 pb-1 flex items-center justify-between">
+                        <span>En Progreso</span>
+                        <i class="fa-solid fa-spinner text-cyan-400 animate-spin"></i>
+                    </h3>
+                    <div id="tasks-col-progress" class="space-y-2 flex-1"></div>
+                </div>
+                <div class="wood-card p-3 rounded-2xl flex flex-col">
+                    <h3 class="font-extrabold text-green-300 text-xs uppercase mb-2 border-b border-amber-800 pb-1 flex items-center justify-between">
+                        <span>Completadas</span>
+                        <i class="fa-solid fa-check-double text-green-400"></i>
+                    </h3>
+                    <div id="tasks-col-completed" class="space-y-2 flex-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESOURCES MODAL -->
+    <div id="modal-resources" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-4xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-boxes-stacked text-yellow-400"></i> Suministros e Insumos
+            </h2>
+            <div id="resources-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- CROPS MODAL -->
+    <div id="modal-crops" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-3xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-wheat-awn text-yellow-400"></i> Gestión de Siembras y Granos
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto pr-1 flex-1">
+                <div class="wood-card p-4 rounded-2xl">
+                    <h3 class="font-extrabold text-amber-300 text-sm mb-2 flex items-center gap-2"><i class="fa-solid fa-seedling text-green-400"></i> Parcelas Agrícolas</h3>
+                    <p class="text-xs text-amber-200/80 mb-3">Tus sembradíos alimentan al ganado y generan ingresos al cosechar en el mercado local.</p>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between items-center p-2 bg-amber-950 rounded-xl border border-amber-800">
+                            <span>🌾 Maíz (Maduro)</span>
+                            <button onclick="harvestCrop('corn')" class="wood-btn green-btn px-2.5 py-1 rounded-lg font-black text-[10px]">Cosechar +500kg</button>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-amber-950 rounded-xl border border-amber-800">
+                            <span>🌿 Alfalfa (Madura)</span>
+                            <button onclick="harvestCrop('alfalfa')" class="wood-btn green-btn px-2.5 py-1 rounded-lg font-black text-[10px]">Cosechar +400kg</button>
+                        </div>
+                        <div class="flex justify-between items-center p-2 bg-amber-950 rounded-xl border border-amber-800">
+                            <span>🍅 Tomate (Crecimiento 80%)</span>
+                            <span class="text-yellow-400 font-bold text-[10px]">Creciendo...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="wood-card p-4 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-extrabold text-amber-300 text-sm mb-2 flex items-center gap-2"><i class="fa-solid fa-store text-amber-400"></i> Mercado Ganadero</h3>
+                        <p class="text-xs text-amber-200/80 mb-3">Vende excedentes de cosecha para financiar compras de ganado y terreno.</p>
+                    </div>
+                    <button onclick="sellCropMarket()" class="wood-btn w-full py-2 rounded-xl text-xs font-extrabold text-white">Vender Excedente de Maíz ($14,800 MXN)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAFF MODAL -->
+    <div id="modal-staff" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-3xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-users-gear text-emerald-400"></i> Personal y Equipamiento
+            </h2>
+            <div class="space-y-4 overflow-y-auto pr-1 flex-1">
+                <div>
+                    <h3 class="font-extrabold text-amber-300 text-sm mb-2">Personal Activo</h3>
+                    <div id="workers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-amber-300 text-sm mb-2">Maquinaria</h3>
+                    <div id="equipment-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FINANCES MODAL -->
+    <div id="modal-finances" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-3xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-chart-line text-green-400"></i> Finanzas del Rancho
+            </h2>
+            <div class="space-y-4 overflow-y-auto pr-1 flex-1">
+                <div id="finances-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
+                <div>
+                    <h3 class="font-extrabold text-amber-300 text-xs uppercase mb-2">Historial de Transacciones</h3>
+                    <div id="transactions-list" class="space-y-1.5 text-xs"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCENARIO MODAL -->
+    <div id="modal-scenario" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-2xl rounded-3xl p-5 text-white max-h-[90vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-black text-amber-200 mb-2 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-trophy text-yellow-400"></i> Escenario: Primeros 30 Días
+            </h2>
+            <div id="scenario-status-banner" class="p-3 rounded-2xl font-bold text-xs mb-3 flex items-center justify-between"></div>
+            <div id="scenario-objectives-list" class="space-y-2 overflow-y-auto pr-1 flex-1 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- ALERTS MODAL -->
+    <div id="modal-alerts" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-xl rounded-3xl p-5 text-white max-h-[85vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-clipboard-user text-yellow-400"></i> Reporte del Capataz (Mateo Herrera)
+            </h2>
+            <div id="foreman-alerts-list" class="space-y-2 overflow-y-auto pr-1 flex-1 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="modal-settings" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-3">
+        <div class="wood-panel w-full max-w-md rounded-3xl p-5 text-white max-h-[85vh] flex flex-col relative">
+            <button class="close-modal absolute top-4 right-4 text-amber-200 hover:text-white text-xl font-black bg-amber-950 w-9 h-9 rounded-full border-2 border-amber-700 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="text-xl font-black text-amber-200 mb-3 flex items-center gap-2 border-b-2 border-amber-900 pb-2">
+                <i class="fa-solid fa-sliders text-amber-300"></i> Configuración
+            </h2>
+            <div class="space-y-3 text-xs flex-1 overflow-y-auto pr-1">
+                <div class="wood-card p-3 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-amber-200">Guía del Capataz</div>
+                        <div class="text-[10px] text-amber-400/80">Aprende los controles y mecánicas paso a paso</div>
+                    </div>
+                    <button id="restart-tutorial-menu-btn" class="wood-btn green-btn px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-graduation-cap"></i> Iniciar Tutorial
+                    </button>
+                </div>
+                <div class="wood-card p-3 rounded-2xl flex items-center justify-between">
+                    <div class="font-bold text-amber-200">Efectos de Sonido</div>
+                    <button id="toggle-sfx-btn" class="wood-btn px-3 py-1.5 rounded-xl font-extrabold text-xs"><i class="fa-solid fa-volume-high"></i> Activado</button>
+                </div>
+                <div class="wood-card p-3 rounded-2xl space-y-2">
+                    <div class="font-bold text-amber-200">Gestión de Partida</div>
+                    <div class="flex space-x-2">
+                        <button id="export-save-btn" class="wood-btn blue-btn px-3 py-1.5 rounded-xl font-bold flex-1">Exportar JSON</button>
+                        <button id="reset-game-btn" class="wood-btn red-btn px-3 py-1.5 rounded-xl font-bold flex-1">Reiniciar Rancho</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SOUND & SIMULATION DATA ENGINES -->
+    <script>
+        /* Web Audio SFX Synthesizer */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+            }
+            playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.1) {
+                if (!this.enabled) return;
+                this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e){}
+            }
+            playClick() { this.playTone(650, 'sine', 0.05, 0.08); }
+            playCoin() {
+                this.playTone(987, 'square', 0.08, 0.08);
+                setTimeout(() => this.playTone(1318, 'square', 0.18, 0.08), 70);
+            }
+            playTaskComplete() {
+                const notes = [330, 440, 554, 659];
+                notes.forEach((freq, idx) => setTimeout(() => this.playTone(freq, 'triangle', 0.12, 0.1), idx * 60));
+            }
+            playWarning() {
+                this.playTone(220, 'sawtooth', 0.2, 0.12);
+                setTimeout(() => this.playTone(180, 'sawtooth', 0.2, 0.12), 150);
+            }
+            playCattleMoo() {
+                this.playTone(130, 'sawtooth', 0.4, 0.12);
+            }
+            playBuild() {
+                this.playTone(200, 'square', 0.1, 0.1);
+                setTimeout(() => this.playTone(320, 'square', 0.14, 0.1), 80);
+            }
+        }
+        const sound = new SoundEngine();
+
+        const CATTLE_STAGE_PRICES = {
+            becerra: 67, becerro: 71, vaquilla: 59, torete: 63, vaca: 48, toro: 52
+        };
+
+        const SEED_RANCH = {
+            name: 'Rancho La Frontera',
+            currency: 'MXN',
+            cash: 250000,
+            seed: 2608173,
+            simMinutes: 0,
+            simSpeed: 1,
+            startDate: new Date('2026-03-01T06:00:00Z'),
+            mapSize: { cols: 14, rows: 12 }
+        };
+
+        const INITIAL_RESOURCES = {
+            corn: { name: 'Maíz', stock: 3000, capacity: 5000, unit: 'kg', price: 7.4, reorder: 650, dailyEst: 37 },
+            alfalfa: { name: 'Alfalfa', stock: 2000, capacity: 4000, unit: 'kg', price: 8.8, reorder: 500, dailyEst: 42 },
+            straw: { name: 'Paja', stock: 1500, capacity: 3000, unit: 'kg', price: 4.2, reorder: 400, dailyEst: 26 },
+            water: { name: 'Agua', stock: 40000, capacity: 60000, unit: 'L', price: 0.05, reorder: 9000, dailyEst: 510 },
+            vaccines: { name: 'Vacunas', stock: 30, capacity: 80, unit: 'dosis', price: 115, reorder: 12, dailyEst: 0.3 },
+            medicine: { name: 'Medicamentos', stock: 20, capacity: 60, unit: 'dosis', price: 165, reorder: 10, dailyEst: 0.2 },
+            diesel: { name: 'Diésel', stock: 300, capacity: 600, unit: 'L', price: 25.8, reorder: 90, dailyEst: 12 },
+            gasoline: { name: 'Gasolina', stock: 250, capacity: 500, unit: 'L', price: 24.9, reorder: 75, dailyEst: 9 },
+            electricity: { name: 'Electricidad', stock: 1000, capacity: 2000, unit: 'kWh', price: 3.2, reorder: 250, dailyEst: 32 }
+        };
+
+        const INITIAL_CATTLE = [
+            { id: 'LF-201', name: 'Canela', sex: 'F', ageDays: 205, stage: 'becerra', weightKg: 212, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 82, corral: 'Norte', repro: 'open', pregDays: 0, animFrame: 0 },
+            { id: 'LF-202', name: 'LF-202', sex: 'F', ageDays: 118, stage: 'becerra', weightKg: 128, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Norte', repro: 'open', pregDays: 0, animFrame: 1 },
+            { id: 'LF-203', name: 'Relámpago', sex: 'M', ageDays: 195, stage: 'becerro', weightKg: 224, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Norte', repro: 'open', pregDays: 0, animFrame: 2 },
+            { id: 'LF-204', name: 'LF-204', sex: 'M', ageDays: 92, stage: 'becerro', weightKg: 109, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Norte', repro: 'open', pregDays: 0, animFrame: 0 },
+            { id: 'LF-301', name: 'LF-301', sex: 'F', ageDays: 420, stage: 'vaquilla', weightKg: 332, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 1 },
+            { id: 'LF-302', name: 'LF-302', sex: 'F', ageDays: 510, stage: 'vaquilla', weightKg: 374, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 3 },
+            { id: 'LF-401', name: 'LF-401', sex: 'M', ageDays: 430, stage: 'torete', weightKg: 366, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Norte', repro: 'open', pregDays: 0, animFrame: 0 },
+            { id: 'LF-402', name: 'LF-402', sex: 'M', ageDays: 560, stage: 'torete', weightKg: 412, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 2 },
+            { id: 'LF-501', name: 'Luna', sex: 'F', ageDays: 1220, stage: 'vaca', weightKg: 522, health: 94, hunger: 18, thirst: 16, stress: 14, condition: 80, corral: 'Sur', repro: 'pregnant', pregDays: 281, animFrame: 1 },
+            { id: 'LF-502', name: 'LF-502', sex: 'F', ageDays: 1460, stage: 'vaca', weightKg: 548, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 0 },
+            { id: 'LF-503', name: 'LF-503', sex: 'F', ageDays: 1050, stage: 'vaca', weightKg: 505, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 2 },
+            { id: 'LF-601', name: 'Centinela', sex: 'M', ageDays: 1390, stage: 'toro', weightKg: 792, health: 88, hunger: 18, thirst: 16, stress: 14, condition: 74, corral: 'Sur', repro: 'open', pregDays: 0, animFrame: 3 }
+        ];
+
+        const INITIAL_WORKERS = [
+            { id: 'w1', name: 'Mateo Herrera', role: 'Capataz', wage: 850, energy: 92, exp: 88, status: 'available', currentTask: null },
+            { id: 'w2', name: 'Sofía Reyes', role: 'Peón de Rancho', wage: 720, energy: 96, exp: 79, status: 'available', currentTask: null }
+        ];
+
+        const INITIAL_EQUIPMENT = [
+            { id: 'eq1', name: 'Tractor Valiente', type: 'tractor', fuelType: 'diesel', fuelLevel: 72, condition: 74, hours: 468, serviceThreshold: 500, status: 'available' },
+            { id: 'eq2', name: 'Pickup Frontera', type: 'pickup', fuelType: 'gasoline', fuelLevel: 81, condition: 87, hours: 232, serviceThreshold: 350, status: 'available' }
+        ];
+
+        const INITIAL_FACILITIES = {
+            corrals: {
+                Norte: { 
+                    name: 'Corral Norte', 
+                    capacity: 16, 
+                    cells: [
+                        {r:2,c:2},{r:2,c:3},{r:2,c:4},{r:2,c:5},
+                        {r:3,c:2},{r:3,c:3},{r:3,c:4},{r:3,c:5},
+                        {r:4,c:2},{r:4,c:3},{r:4,c:4},{r:4,c:5}
+                    ], 
+                    feeder: { stock: 280, capacity: 450, r:2, c:2 }, 
+                    trough: { stock: 1900, capacity: 2500, r:2, c:5 } 
+                },
+                Sur: { 
+                    name: 'Corral Sur', 
+                    capacity: 20, 
+                    cells: [
+                        {r:7,c:2},{r:7,c:3},{r:7,c:4},{r:7,c:5},
+                        {r:8,c:2},{r:8,c:3},{r:8,c:4},{r:8,c:5},
+                        {r:9,c:2},{r:9,c:3},{r:9,c:4},{r:9,c:5}
+                    ], 
+                    feeder: { stock: 350, capacity: 600, r:7, c:2 }, 
+                    trough: { stock: 2400, capacity: 3500, r:7, c:5 } 
+                }
+            },
+            gates: [
+                { id: 'g1', name: 'Portón Norte', r: 3, c: 6, open: true, condition: 92 },
+                { id: 'g2', name: 'Portón Pasillo', r: 5, c: 4, open: true, condition: 76 },
+                { id: 'g3', name: 'Portón Sur', r: 8, c: 6, open: false, condition: 68 }
+            ]
+        };
+
+        // Assign distinct visual relative offsets inside corrals so animals never overlap
+        const CORRAL_OFFSETS = [
+            { r: 2.2, c: 2.8 }, { r: 2.5, c: 4.2 }, { r: 3.2, c: 2.4 }, { r: 3.6, c: 4.6 },
+            { r: 4.2, c: 3.2 }, { r: 4.0, c: 4.2 }, { r: 7.2, c: 2.5 }, { r: 7.6, c: 4.5 },
+            { r: 8.2, c: 2.4 }, { r: 8.5, c: 4.6 }, { r: 9.2, c: 3.0 }, { r: 9.4, c: 4.2 }
+        ];
+
+        INITIAL_CATTLE.forEach((animal, index) => {
+            const pos = CORRAL_OFFSETS[index % CORRAL_OFFSETS.length];
+            animal.posR = pos.r;
+            animal.posC = pos.c;
+            animal.targetR = pos.r;
+            animal.targetC = pos.c;
+        });
+
+        const gameState = {
+            ranch: { ...SEED_RANCH },
+            resources: JSON.parse(JSON.stringify(INITIAL_RESOURCES)),
+            cattle: JSON.parse(JSON.stringify(INITIAL_CATTLE)),
+            workers: JSON.parse(JSON.stringify(INITIAL_WORKERS)),
+            equipment: JSON.parse(JSON.stringify(INITIAL_EQUIPMENT)),
+            facilities: JSON.parse(JSON.stringify(INITIAL_FACILITIES)),
+            tasks: [
+                { id: 't1', title: 'Rellenar Comedero Norte', type: 'feed_corral', priority: 'high', workerId: 'w1', equipmentId: 'eq1', duration: 90, elapsed: 0, status: 'assigned', corral: 'Norte', cost: 0, result: '' },
+                { id: 't2', title: 'Chequeo de Gestación Luna', type: 'pregnancy_check', priority: 'medium', workerId: 'w2', equipmentId: null, duration: 60, elapsed: 0, status: 'assigned', animalId: 'LF-501', cost: 350, result: '' }
+            ],
+            transactions: [
+                { id: 'tr1', desc: 'Gasto inicial de alimento', amount: -18450, category: 'feed', date: '2026-02-28' },
+                { id: 'tr2', desc: 'Combustible maquinaria', amount: -4920, category: 'fuel', date: '2026-02-28' },
+                { id: 'tr3', desc: 'Venta previa de ganado', amount: 29800, category: 'sales', date: '2026-02-28' }
+            ],
+            alerts: [
+                { id: 'a1', title: 'Parto inminente de Luna (LF-501)', severity: 'high', msg: 'Gestación en día 281/283. Monitorear Corral Sur.', route: 'cattle' },
+                { id: 'a2', title: 'Ganado listo para venta', severity: 'medium', msg: 'Canela (LF-201) y Relámpago (LF-203) están en rango óptimo.', route: 'cattle' },
+                { id: 'a3', title: 'Atención Preventiva: Portón Sur', severity: 'low', msg: 'Condición al 68%. Programar reparación.', route: 'ranch' }
+            ],
+            scenario: {
+                day: 1,
+                status: 'active',
+                objectives: [
+                    { id: 'so1', text: 'Completar 30 días de simulación', target: 30, current: 1, done: false },
+                    { id: 'so2', text: 'Mantener efectivo sobre $0 MXN', target: 0, current: 250000, done: true },
+                    { id: 'so3', text: 'Salud promedio del hato >= 70', target: 70, current: 89, done: true },
+                    { id: 'so4', text: 'Sin alertas críticas de agua', target: 0, current: 0, done: true },
+                    { id: 'so5', text: 'Vender al menos 1 animal en ventana óptima', target: 1, current: 0, done: false },
+                    { id: 'so6', text: 'Realizar al menos 1 mejora o compra de tierra', target: 1, current: 0, done: false }
+                ]
+            },
+            selectedEntity: null,
+            ownedParcels: new Set(),
+            tutorial: {
+                active: true,
+                currentStep: 0,
+                completed: false
+            }
+        };
+
+        for(let r = 0; r <= 11; r++) {
+            for(let c = 0; c <= 10; c++) {
+                gameState.ownedParcels.add(`${r},${c}`);
+            }
+        }
+    </script>
+
+    <!-- ISOMETRIC PIXEL ART ENGINE -->
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const MAP_ROWS = 12;
+        const MAP_COLS = 14;
+        const TILE_WIDTH = 72;
+        const TILE_HEIGHT = 36;
+
+        let cameraOffset = { x: 0, y: 0 };
+        let cameraZoom = 1.0;
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let dragMoved = false;
+        let hoveredTile = null;
+        let hoveredEntity = null;
+        let isBuildMode = false;
+        let animTick = 0;
+
+        /* High-Res Pixel Art Asset Factory & Offscreen Sprite Cache */
+        class PixelArtSpriteGenerator {
+            constructor() {
+                this.sprites = {};
+                this.generateAllSprites();
+            }
+
+            createOffscreen(w, h) {
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const cctx = c.getContext('2d');
+                cctx.imageRendering = 'pixelated';
+                return { c, ctx: cctx };
+            }
+
+            generateAllSprites() {
+                this.sprites.barn = this.generateBarnSprite();
+                this.sprites.house = this.generateHouseSprite();
+                this.sprites.appleTree = this.generateAppleTreeSprite();
+                this.sprites.pineTree = this.generatePineTreeSprite();
+                this.sprites.cow = this.generateCowSprite(false);
+                this.sprites.bull = this.generateCowSprite(true);
+                this.sprites.tractor = this.generateTractorSprite();
+                this.sprites.pickup = this.generatePickupSprite();
+                this.sprites.waterTower = this.generateWaterTowerSprite();
+                this.sprites.feeder = this.generateFeederSprite();
+                this.sprites.trough = this.generateTroughSprite();
+            }
+
+            generateBarnSprite() {
+                const { c, ctx } = this.createOffscreen(128, 128);
+                
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(64, 110, 52, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Red Wooden Barn Body
+                const woodRed = ['#2b0707', '#631212', '#911a1a', '#b82323', '#dc3232', '#f05454'];
+                ctx.fillStyle = woodRed[2];
+                ctx.fillRect(20, 48, 64, 52);
+                ctx.fillStyle = woodRed[1];
+                ctx.fillRect(84, 48, 24, 52);
+
+                for (let y = 52; y < 100; y += 6) {
+                    ctx.fillStyle = woodRed[0];
+                    ctx.fillRect(20, y, 64, 1);
+                    ctx.fillRect(84, y, 24, 1);
+                    ctx.fillStyle = woodRed[4];
+                    ctx.fillRect(20, y + 1, 64, 1);
+                }
+
+                ctx.fillStyle = '#110904';
+                ctx.fillRect(36, 64, 32, 36);
+                
+                ctx.fillStyle = '#f3f4f6';
+                ctx.fillRect(34, 62, 36, 2);
+                ctx.fillRect(34, 62, 2, 38);
+                ctx.fillRect(68, 62, 2, 38);
+
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(36, 64); ctx.lineTo(52, 100);
+                ctx.moveTo(52, 64); ctx.lineTo(36, 100);
+                ctx.moveTo(52, 64); ctx.lineTo(68, 100);
+                ctx.moveTo(68, 64); ctx.lineTo(52, 100);
+                ctx.stroke();
+
+                ctx.fillStyle = '#eab308';
+                ctx.fillRect(38, 88, 12, 10);
+                ctx.fillRect(52, 84, 12, 14);
+
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.moveTo(14, 48); ctx.lineTo(52, 18); ctx.lineTo(90, 48);
+                ctx.closePath(); ctx.fill();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.moveTo(52, 18); ctx.lineTo(90, 48); ctx.lineTo(114, 48); ctx.lineTo(76, 18);
+                ctx.closePath(); ctx.fill();
+
+                // Silo Attached
+                const metalShades = ['#1e293b', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#f1f5f9'];
+                ctx.fillStyle = metalShades[2];
+                ctx.fillRect(94, 32, 22, 68);
+                ctx.fillStyle = metalShades[4];
+                ctx.fillRect(98, 32, 6, 68);
+
+                for (let sy = 38; sy < 100; sy += 8) {
+                    ctx.fillStyle = metalShades[0];
+                    ctx.fillRect(94, sy, 22, 2);
+                    ctx.fillStyle = metalShades[5];
+                    ctx.fillRect(94, sy + 2, 22, 1);
+                }
+
+                ctx.fillStyle = metalShades[3];
+                ctx.beginPath();
+                ctx.arc(105, 32, 11, Math.PI, 0);
+                ctx.fill();
+
+                return c;
+            }
+
+            generateHouseSprite() {
+                const { c, ctx } = this.createOffscreen(110, 110);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(55, 96, 42, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const woodWarm = ['#3f1d0b', '#78350f', '#92400e', '#b45309', '#d97706'];
+                ctx.fillStyle = woodWarm[2];
+                ctx.fillRect(22, 42, 58, 36);
+
+                for (let ly = 44; ly < 78; ly += 6) {
+                    ctx.fillStyle = woodWarm[1];
+                    ctx.fillRect(22, ly, 58, 2);
+                    ctx.fillStyle = woodWarm[3];
+                    ctx.fillRect(22, ly + 2, 58, 3);
+                }
+
+                ctx.fillStyle = woodWarm[0];
+                ctx.fillRect(44, 56, 14, 24);
+                ctx.fillStyle = '#b91c1c';
+                ctx.fillRect(46, 58, 10, 22);
+
+                const drawWindow = (wx, wy) => {
+                    ctx.fillStyle = woodWarm[0];
+                    ctx.fillRect(wx - 2, wy - 2, 16, 16);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillRect(wx, wy, 12, 12);
+                    ctx.fillStyle = woodWarm[0];
+                    ctx.fillRect(wx + 5, wy, 2, 12);
+                    ctx.fillRect(wx, wy + 5, 12, 2);
+                };
+                drawWindow(26, 52);
+                drawWindow(62, 52);
+
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.moveTo(14, 42); ctx.lineTo(51, 16); ctx.lineTo(88, 42);
+                ctx.closePath(); ctx.fill();
+
+                ctx.fillStyle = '#7c2d12';
+                ctx.fillRect(66, 12, 10, 26);
+
+                return c;
+            }
+
+            generateAppleTreeSprite() {
+                const { c, ctx } = this.createOffscreen(80, 90);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.ellipse(40, 80, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(36, 45, 8, 35);
+
+                const greenPalette = ['#14532d', '#15803d', '#22c55e', '#4ade80'];
+                const drawLeafCluster = (cx, cy, r) => {
+                    ctx.fillStyle = greenPalette[1];
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = greenPalette[2];
+                    ctx.beginPath(); ctx.arc(cx - 3, cy - 3, r * 0.7, 0, Math.PI * 2); ctx.fill();
+                };
+
+                drawLeafCluster(28, 46, 18);
+                drawLeafCluster(52, 46, 18);
+                drawLeafCluster(40, 32, 22);
+
+                const apples = [{ x: 25, y: 38 }, { x: 48, y: 26 }, { x: 34, y: 48 }, { x: 56, y: 44 }];
+                apples.forEach(a => {
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath(); ctx.arc(a.x, a.y, 3.5, 0, Math.PI * 2); ctx.fill();
+                });
+
+                return c;
+            }
+
+            generatePineTreeSprite() {
+                const { c, ctx } = this.createOffscreen(70, 95);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.ellipse(35, 88, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#3f1d0b'; ctx.fillRect(32, 60, 6, 28);
+
+                const pineGreen = ['#052e16', '#14532d', '#166534', '#22c55e'];
+                const drawPineTier = (ty, w, h) => {
+                    ctx.fillStyle = pineGreen[1];
+                    ctx.beginPath(); ctx.moveTo(35 - w/2, ty + h); ctx.lineTo(35, ty); ctx.lineTo(35 + w/2, ty + h); ctx.fill();
+                };
+
+                drawPineTier(10, 26, 28);
+                drawPineTier(26, 36, 30);
+                drawPineTier(44, 48, 34);
+
+                return c;
+            }
+
+            generateCowSprite(isBull = false) {
+                const { c, ctx } = this.createOffscreen(64, 64);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.ellipse(32, 52, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+                const mainColor = isBull ? '#3f2314' : '#ffffff';
+                const spotColor = isBull ? '#26140a' : '#1e293b';
+
+                ctx.fillStyle = spotColor;
+                ctx.fillRect(18, 40, 5, 12); ctx.fillRect(27, 40, 5, 12);
+                ctx.fillRect(38, 40, 5, 12); ctx.fillRect(47, 40, 5, 12);
+
+                ctx.fillStyle = mainColor;
+                ctx.fillRect(16, 24, 38, 20);
+
+                if (!isBull) {
+                    ctx.fillStyle = spotColor;
+                    ctx.fillRect(20, 26, 10, 10); ctx.fillRect(38, 28, 12, 12);
+                }
+
+                ctx.fillStyle = mainColor;
+                ctx.fillRect(10, 18, 12, 16);
+                ctx.fillStyle = '#fca5a5';
+                ctx.fillRect(6, 26, 8, 8);
+
+                if (isBull) {
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillRect(8, 12, 3, 6); ctx.fillRect(16, 12, 3, 6);
+                }
+
+                return c;
+            }
+
+            generateTractorSprite() {
+                const { c, ctx } = this.createOffscreen(80, 80);
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath(); ctx.ellipse(40, 64, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(52, 50, 18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(52, 50, 8, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(20, 56, 10, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#15803d';
+                ctx.fillRect(18, 36, 40, 16); ctx.fillRect(38, 22, 22, 26);
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(40, 24, 16, 10);
+
+                return c;
+            }
+
+            generatePickupSprite() {
+                const { c, ctx } = this.createOffscreen(80, 80);
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath(); ctx.ellipse(40, 62, 32, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#b91c1c'; ctx.fillRect(14, 38, 54, 16);
+                ctx.fillRect(26, 26, 22, 14);
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(28, 28, 18, 10);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(24, 54, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(56, 54, 8, 0, Math.PI * 2); ctx.fill();
+
+                return c;
+            }
+
+            generateWaterTowerSprite() {
+                const { c, ctx } = this.createOffscreen(80, 100);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.ellipse(40, 88, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+                ctx.strokeStyle = '#451a03'; ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(22, 88); ctx.lineTo(30, 48);
+                ctx.moveTo(58, 88); ctx.lineTo(50, 48);
+                ctx.stroke();
+
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(20, 16, 40, 34);
+                ctx.fillStyle = '#b91c1c';
+                ctx.beginPath(); ctx.moveTo(14, 16); ctx.lineTo(40, 2); ctx.lineTo(66, 16); ctx.closePath(); ctx.fill();
+
+                return c;
+            }
+
+            generateFeederSprite() {
+                const { c, ctx } = this.createOffscreen(48, 48);
+                ctx.fillStyle = '#5c350d'; ctx.fillRect(8, 20, 32, 16);
+                ctx.fillStyle = '#eab308'; ctx.fillRect(12, 24, 24, 8);
+                return c;
+            }
+
+            generateTroughSprite() {
+                const { c, ctx } = this.createOffscreen(48, 48);
+                ctx.fillStyle = '#475569'; ctx.fillRect(8, 20, 32, 16);
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, 24, 24, 8);
+                return c;
+            }
+        }
+
+        const pixelArtAssets = new PixelArtSpriteGenerator();
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (cameraOffset.x === 0 && cameraOffset.y === 0) {
+                cameraOffset.x = canvas.width / 2;
+                cameraOffset.y = canvas.height / 4;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /* Mathematical Isometric Conversions - Precision Offset Alignment */
+        function isoToScreen(r, c) {
+            const tw = (TILE_WIDTH * cameraZoom) / 2;
+            const th = (TILE_HEIGHT * cameraZoom) / 2;
+            const screenX = (c - r) * tw + cameraOffset.x;
+            const screenY = (c + r) * th + cameraOffset.y;
+            return { x: screenX, y: screenY };
+        }
+
+        function screenToIso(sx, sy) {
+            const tw = (TILE_WIDTH * cameraZoom) / 2;
+            const th = (TILE_HEIGHT * cameraZoom) / 2;
+            const adjX = sx - cameraOffset.x;
+            const adjY = sy - cameraOffset.y - th;
+            const X = adjX / tw;
+            const Y = adjY / th;
+            const r = Math.floor((Y - X) / 2 + 0.5);
+            const c = Math.floor((Y + X) / 2 + 0.5);
+            return { r, c };
+        }
+
+        function getCanvasMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        /* Detailed Isometric Tile Rendering */
+        function drawIsometricTile(x, y, topColor, leftColor, rightColor, height = 10, type = 'grass') {
+            const hw = (TILE_WIDTH * cameraZoom) / 2;
+            const hh = (TILE_HEIGHT * cameraZoom) / 2;
+            const tileH = TILE_HEIGHT * cameraZoom;
+            const h = height * cameraZoom;
+
+            // Top Face
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + hw, y + hh);
+            ctx.lineTo(x, y + tileH);
+            ctx.lineTo(x - hw, y + hh);
+            ctx.closePath();
+            ctx.fillStyle = topColor;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = Math.max(1, cameraZoom);
+            ctx.stroke();
+
+            // Left Face
+            ctx.beginPath();
+            ctx.moveTo(x - hw, y + hh);
+            ctx.lineTo(x, y + tileH);
+            ctx.lineTo(x, y + tileH + h);
+            ctx.lineTo(x - hw, y + hh + h);
+            ctx.closePath();
+            ctx.fillStyle = leftColor;
+            ctx.fill();
+
+            // Right Face
+            ctx.beginPath();
+            ctx.moveTo(x, y + tileH);
+            ctx.lineTo(x + hw, y + hh);
+            ctx.lineTo(x + hw, y + hh + h);
+            ctx.lineTo(x, y + tileH + h);
+            ctx.closePath();
+            ctx.fillStyle = rightColor;
+            ctx.fill();
+        }
+
+        function drawSelectionRing(x, y, color = '#facc15', radius = 18) {
+            const cz = cameraZoom;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3 * cz;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8 * cz;
+            ctx.beginPath();
+            ctx.ellipse(x, y + 8 * cz, radius * cz, (radius / 2) * cz, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawSprite(sprite, x, y, anchorX = 0.5, anchorY = 0.8, scaleMultiplier = 1.0) {
+            if (!sprite) return;
+            const cz = cameraZoom * scaleMultiplier;
+            const w = sprite.width * cz;
+            const h = sprite.height * cz;
+            const drawX = x - w * anchorX;
+            const drawY = y - h * anchorY;
+
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(sprite, drawX, drawY, w, h);
+        }
+
+        /* Detect Hovered Interactive Entity under mouse screen position */
+        function detectHoveredEntity(mousePos) {
+            hoveredEntity = null;
+
+            // 1. Check Cattle proximity
+            for (const animal of gameState.cattle) {
+                const pos = isoToScreen(animal.posR || animal.targetR, animal.posC || animal.targetC);
+                const dist = Math.hypot(mousePos.x - pos.x, mousePos.y - (pos.y - 12 * cameraZoom));
+                if (dist < 26 * cameraZoom) {
+                    hoveredEntity = { type: 'cattle', data: animal, screenX: pos.x, screenY: pos.y - 35 * cameraZoom };
+                    return;
+                }
+            }
+
+            // 2. Check Gates
+            for (const gate of gameState.facilities.gates) {
+                const pos = isoToScreen(gate.r, gate.c);
+                const dist = Math.hypot(mousePos.x - pos.x, mousePos.y - pos.y);
+                if (dist < 22 * cameraZoom) {
+                    hoveredEntity = { type: 'gate', data: gate, screenX: pos.x, screenY: pos.y - 25 * cameraZoom };
+                    return;
+                }
+            }
+
+            // 3. Check Corrals / Feeders / Troughs
+            for (const [key, corral] of Object.entries(gameState.facilities.corrals)) {
+                const feederPos = isoToScreen(corral.feeder.r, corral.feeder.c);
+                if (Math.hypot(mousePos.x - feederPos.x, mousePos.y - feederPos.y) < 22 * cameraZoom) {
+                    hoveredEntity = { type: 'feeder', data: { corralKey: key, corral }, screenX: feederPos.x, screenY: feederPos.y - 20 * cameraZoom };
+                    return;
+                }
+                const troughPos = isoToScreen(corral.trough.r, corral.trough.c);
+                if (Math.hypot(mousePos.x - troughPos.x, mousePos.y - troughPos.y) < 22 * cameraZoom) {
+                    hoveredEntity = { type: 'trough', data: { corralKey: key, corral }, screenX: troughPos.x, screenY: troughPos.y - 20 * cameraZoom };
+                    return;
+                }
+            }
+
+            // 4. Check Barn / House
+            const barnPos = isoToScreen(1, 2);
+            if (Math.hypot(mousePos.x - barnPos.x, mousePos.y - (barnPos.y - 30 * cameraZoom)) < 40 * cameraZoom) {
+                hoveredEntity = { type: 'barn', data: 'Granero Principal', screenX: barnPos.x, screenY: barnPos.y - 70 * cameraZoom };
+                return;
+            }
+            const housePos = isoToScreen(1, 5);
+            if (Math.hypot(mousePos.x - housePos.x, mousePos.y - (housePos.y - 30 * cameraZoom)) < 35 * cameraZoom) {
+                hoveredEntity = { type: 'house', data: 'Casa Principal', screenX: housePos.x, screenY: housePos.y - 65 * cameraZoom };
+                return;
+            }
+        }
+
+        function updateHoverTooltipUI() {
+            const tooltip = document.getElementById('entity-hover-tooltip');
+            if (!hoveredEntity) {
+                tooltip.classList.add('hidden');
+                return;
+            }
+
+            const iconEl = document.getElementById('hover-tooltip-icon');
+            const textEl = document.getElementById('hover-tooltip-text');
+
+            if (hoveredEntity.type === 'cattle') {
+                const a = hoveredEntity.data;
+                iconEl.innerText = a.sex === 'F' ? '🐄' : '🐂';
+                textEl.innerText = `${a.name} (${a.id}) • ${Math.round(a.weightKg)}kg`;
+            } else if (hoveredEntity.type === 'gate') {
+                iconEl.innerText = '🚪';
+                textEl.innerText = `${hoveredEntity.data.name} (${hoveredEntity.data.open ? 'Abierto' : 'Cerrado'})`;
+            } else if (hoveredEntity.type === 'feeder') {
+                iconEl.innerText = '🌾';
+                textEl.innerText = `Comedero ${hoveredEntity.data.corralKey}`;
+            } else if (hoveredEntity.type === 'trough') {
+                iconEl.innerText = '💧';
+                textEl.innerText = `Bebedero ${hoveredEntity.data.corralKey}`;
+            } else if (hoveredEntity.type === 'barn') {
+                iconEl.innerText = '🛖';
+                textEl.innerText = 'Granero Central';
+            } else if (hoveredEntity.type === 'house') {
+                iconEl.innerText = '🏡';
+                textEl.innerText = 'Casa del Rancho';
+            }
+
+            tooltip.style.left = `${hoveredEntity.screenX}px`;
+            tooltip.style.top = `${hoveredEntity.screenY}px`;
+            tooltip.classList.remove('hidden');
+        }
+
+        /* Main Scene Rendering Loop */
+        function renderScene() {
+            animTick++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Sky Backdrop
+            ctx.fillStyle = '#0f2027';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Background Mountains
+            ctx.save();
+            ctx.fillStyle = '#1e3a1e';
+            ctx.beginPath();
+            const bgOrigin = isoToScreen(-6, -6);
+            const scaleM = cameraZoom;
+            ctx.moveTo(bgOrigin.x - 700 * scaleM, bgOrigin.y - 120 * scaleM);
+            ctx.lineTo(bgOrigin.x - 300 * scaleM, bgOrigin.y - 300 * scaleM);
+            ctx.lineTo(bgOrigin.x + 100 * scaleM, bgOrigin.y - 140 * scaleM);
+            ctx.lineTo(bgOrigin.x + 500 * scaleM, bgOrigin.y - 340 * scaleM);
+            ctx.lineTo(bgOrigin.x + 900 * scaleM, bgOrigin.y - 110 * scaleM);
+            ctx.lineTo(bgOrigin.x + 1300 * scaleM, bgOrigin.y + 400 * scaleM);
+            ctx.lineTo(bgOrigin.x - 700 * scaleM, bgOrigin.y + 400 * scaleM);
+            ctx.fill();
+            ctx.restore();
+
+            // Isometric Grid Rendering
+            for (let r = -2; r < MAP_ROWS + 2; r++) {
+                for (let c = -2; c < MAP_COLS + 2; c++) {
+                    const pos = isoToScreen(r, c);
+
+                    if (c >= 11) {
+                        drawIsometricTile(pos.x, pos.y, '#3b82f6', '#2563eb', '#1d4ed8', 6, 'river');
+                        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                        const waveX = pos.x + Math.sin((animTick + r * 6) / 10) * 10 * cameraZoom;
+                        ctx.fillRect(waveX, pos.y + 10 * cameraZoom, 10 * cameraZoom, 2 * cameraZoom);
+                        continue;
+                    }
+
+                    const isInnerMap = r >= 0 && r < MAP_ROWS && c >= 0 && c < 11;
+                    const isOwned = isInnerMap && gameState.ownedParcels.has(`${r},${c}`);
+                    const isHovered = isInnerMap && hoveredTile && hoveredTile.r === r && hoveredTile.c === c;
+
+                    let tileType = 'grass';
+                    let cTop = isOwned ? '#5eb839' : (isInnerMap ? '#2d4722' : '#1e3816');
+                    let cLeft = isOwned ? '#489c27' : (isInnerMap ? '#1e3316' : '#14260e');
+                    let cRight = isOwned ? '#3a821e' : (isInnerMap ? '#14240e' : '#0e1a09');
+
+                    if (isOwned && (r + c) % 2 === 0) cTop = '#65c43d';
+
+                    // Distinct Dirt Corrals
+                    const inCorralN = r >= 2 && r <= 4 && c >= 2 && c <= 5;
+                    const inCorralS = r >= 7 && r <= 9 && c >= 2 && c <= 5;
+
+                    if (isOwned && (inCorralN || inCorralS)) {
+                        cTop = '#a06e3b'; cLeft = '#785028'; cRight = '#583818';
+                        tileType = 'corral';
+                    }
+
+                    // Crop Plots
+                    if (isOwned && (r >= 2 && r <= 4 && c >= 8 && c <= 10)) {
+                        cTop = '#8b5a2b';
+                        tileType = 'dirt';
+                    }
+
+                    if (isHovered) {
+                        cTop = isBuildMode ? '#38bdf8' : '#fef08a';
+                    }
+
+                    drawIsometricTile(pos.x, pos.y, cTop, cLeft, cRight, 8, tileType);
+
+                    // Render Crops
+                    if (isOwned && (r >= 2 && r <= 4 && c >= 8 && c <= 10)) {
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#facc15' : '#22c55e';
+                        ctx.beginPath();
+                        ctx.arc(pos.x - 8 * cameraZoom, pos.y + 12 * cameraZoom, 4 * cameraZoom, 0, Math.PI * 2);
+                        ctx.arc(pos.x + 8 * cameraZoom, pos.y + 12 * cameraZoom, 4 * cameraZoom, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Draw Structures
+            const barnPos = isoToScreen(1, 2);
+            drawSprite(pixelArtAssets.sprites.barn, barnPos.x, barnPos.y, 0.5, 0.85, 0.95);
+
+            const housePos = isoToScreen(1, 5);
+            drawSprite(pixelArtAssets.sprites.house, housePos.x, housePos.y, 0.5, 0.85, 0.9);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            const smokeY = housePos.y - 70 * cameraZoom - (animTick % 40);
+            ctx.beginPath();
+            ctx.arc(housePos.x + 18 * cameraZoom + Math.sin(animTick / 8) * 4, smokeY, 5 * cameraZoom, 0, Math.PI * 2);
+            ctx.fill();
+
+            const t1 = isoToScreen(0, 0); drawSprite(pixelArtAssets.sprites.appleTree, t1.x, t1.y, 0.5, 0.85, 0.9);
+            const t2 = isoToScreen(0, 8); drawSprite(pixelArtAssets.sprites.appleTree, t2.x, t2.y, 0.5, 0.85, 0.9);
+            const t3 = isoToScreen(6, 0); drawSprite(pixelArtAssets.sprites.pineTree, t3.x, t3.y, 0.5, 0.85, 0.9);
+
+            // Draw Feeders & Troughs
+            Object.values(gameState.facilities.corrals).forEach(corral => {
+                const fPos = isoToScreen(corral.feeder.r, corral.feeder.c);
+                drawSprite(pixelArtAssets.sprites.feeder, fPos.x, fPos.y, 0.5, 0.7, 0.85);
+
+                const tPos = isoToScreen(corral.trough.r, corral.trough.c);
+                drawSprite(pixelArtAssets.sprites.trough, tPos.x, tPos.y, 0.5, 0.7, 0.85);
+            });
+
+            // Draw Gates
+            gameState.facilities.gates.forEach(gate => {
+                const pos = isoToScreen(gate.r, gate.c);
+                const cz = cameraZoom;
+                ctx.fillStyle = '#3d2105';
+                ctx.fillRect(pos.x - 10 * cz, pos.y + 4 * cz, 20 * cz, 6 * cz);
+                ctx.fillStyle = gate.open ? '#4ade80' : '#ef4444';
+                ctx.fillRect(pos.x - 8 * cz, pos.y + 2 * cz, 16 * cz, 4 * cz);
+            });
+
+            // Gentle Cattle Wandering & Rendering
+            gameState.cattle.forEach(animal => {
+                // Smooth movement towards target
+                if (Math.random() < 0.005) {
+                    const isNorth = animal.corral === 'Norte';
+                    animal.targetR = (isNorth ? 2 : 7) + Math.random() * 2.2;
+                    animal.targetC = 2.2 + Math.random() * 2.8;
+                }
+                animal.posR = animal.posR ? animal.posR + (animal.targetR - animal.posR) * 0.05 : animal.targetR;
+                animal.posC = animal.posC ? animal.posC + (animal.targetC - animal.posC) * 0.05 : animal.targetC;
+
+                const pos = isoToScreen(animal.posR, animal.posC);
+                const isBull = animal.stage === 'toro' || animal.stage === 'torete' || animal.stage === 'becerro';
+                const sprite = isBull ? pixelArtAssets.sprites.bull : pixelArtAssets.sprites.cow;
+
+                // Render selection ring if selected or hovered
+                if (gameState.selectedEntity && gameState.selectedEntity.id === animal.id) {
+                    drawSelectionRing(pos.x, pos.y, '#38bdf8', 22);
+                } else if (hoveredEntity && hoveredEntity.type === 'cattle' && hoveredEntity.data.id === animal.id) {
+                    drawSelectionRing(pos.x, pos.y, '#facc15', 20);
+                }
+
+                const bob = Math.sin((animTick + animal.ageDays) / 8) * 2 * cameraZoom;
+                drawSprite(sprite, pos.x, pos.y + bob, 0.5, 0.85, 0.75);
+
+                // Small overhead name tag
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `bold ${Math.max(9, Math.round(10 * cameraZoom))}px Fredoka`;
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#000000';
+                ctx.shadowBlur = 4;
+                ctx.fillText(animal.name, pos.x, pos.y - 32 * cameraZoom);
+                ctx.shadowBlur = 0;
+            });
+
+            const tractorPos = isoToScreen(1, 0);
+            drawSprite(pixelArtAssets.sprites.tractor, tractorPos.x, tractorPos.y, 0.5, 0.85, 0.8);
+
+            if (isBuildMode && hoveredTile && gameState.ownedParcels.has(`${hoveredTile.r},${hoveredTile.c}`)) {
+                const pos = isoToScreen(hoveredTile.r, hoveredTile.c);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y + 12 * cameraZoom, 18 * cameraZoom, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            requestAnimationFrame(renderScene);
+        }
+
+        /* Mouse Scroll Wheel Zoom Event Listener */
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const mousePos = getCanvasMousePos(e);
+            const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+            const newZoom = Math.min(Math.max(0.4, cameraZoom * zoomFactor), 2.5);
+
+            cameraOffset.x = mousePos.x - (mousePos.x - cameraOffset.x) * (newZoom / cameraZoom);
+            cameraOffset.y = mousePos.y - (mousePos.y - cameraOffset.y) * (newZoom / cameraZoom);
+            cameraZoom = newZoom;
+            detectHoveredEntity(mousePos);
+            updateHoverTooltipUI();
+        }, { passive: false });
+
+        /* Canvas Mouse Drag and Selection Handlers */
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) {
+                isDragging = true;
+                dragStart = { x: e.clientX - cameraOffset.x, y: e.clientY - cameraOffset.y };
+                dragMoved = false;
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const mousePos = getCanvasMousePos(e);
+            hoveredTile = screenToIso(mousePos.x, mousePos.y);
+
+            if (isDragging) {
+                const dx = e.clientX - cameraOffset.x - dragStart.x;
+                const dy = e.clientY - cameraOffset.y - dragStart.y;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+                cameraOffset.x = e.clientX - dragStart.x;
+                cameraOffset.y = e.clientY - dragStart.y;
+            }
+
+            detectHoveredEntity(mousePos);
+            updateHoverTooltipUI();
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (isDragging) {
+                if (!dragMoved && hoveredTile) {
+                    const mousePos = getCanvasMousePos(e);
+                    handleTileClick(hoveredTile, mousePos);
+                }
+                isDragging = false;
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDragging = false;
+            hoveredTile = null;
+            hoveredEntity = null;
+            updateHoverTooltipUI();
+        });
+
+        /* Inspector & Click Interaction Logic */
+        function handleTileClick(tile, pos) {
+            if (isBuildMode) {
+                if (gameState.ownedParcels.has(`${tile.r},${tile.c}`)) {
+                    const selectedStructure = document.getElementById('build-structure-select').value;
+                    executeBuild(selectedStructure, tile, pos);
+                } else {
+                    createFloatingText('¡Terreno No Adquirido!', pos.x, pos.y, '#ef4444');
+                }
+                return;
+            }
+
+            const titleEl = document.getElementById('inspector-title');
+            const contentEl = document.getElementById('inspector-content');
+            const actionsEl = document.getElementById('inspector-actions');
+            contentEl.innerHTML = '';
+            actionsEl.innerHTML = '';
+
+            // 1. Hovered Direct Entity Check (Cattle Click)
+            if (hoveredEntity && hoveredEntity.type === 'cattle') {
+                const animal = hoveredEntity.data;
+                gameState.selectedEntity = animal;
+                const val = calculateCattleValue(animal);
+
+                titleEl.innerHTML = `<span class="text-xl">${animal.sex === 'F' ? '🐄' : '🐂'}</span> ${animal.name} (${animal.id})`;
+                contentEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 bg-amber-950/80 p-2 rounded-xl border border-amber-800">
+                        <div><strong>Etapa:</strong> <span class="text-amber-300 font-bold uppercase">${animal.stage}</span></div>
+                        <div><strong>Edad:</strong> ${animal.ageDays} días</div>
+                        <div><strong>Peso:</strong> ${Math.round(animal.weightKg)} kg</div>
+                        <div><strong>Valor:</strong> <span class="text-yellow-300 font-bold">$${val.toLocaleString()}</span></div>
+                        <div><strong>Salud:</strong> <span class="text-emerald-400 font-bold">${animal.health}%</span></div>
+                        <div><strong>Condición:</strong> ${animal.condition}%</div>
+                        <div><strong>Hambre:</strong> ${animal.hunger}%</div>
+                        <div><strong>Sede:</strong> ${animal.thirst}%</div>
+                    </div>
+                    <div class="text-[11px] text-amber-300"><strong>Reproducción:</strong> ${animal.repro === 'pregnant' ? `Embarazada (Día ${animal.pregDays}/283)` : 'Sin preñez'}</div>
+                `;
+                actionsEl.innerHTML = `
+                    <button onclick="vaccinateAnimal('${animal.id}')" class="wood-btn green-btn px-2.5 py-1 rounded-xl text-xs font-bold">Vacunar ($115)</button>
+                    <button onclick="checkPregnancy('${animal.id}')" class="wood-btn blue-btn px-2.5 py-1 rounded-xl text-xs font-bold">Chequeo Gestación</button>
+                    <button onclick="sellCattle('${animal.id}', ${val})" class="wood-btn px-2.5 py-1 rounded-xl text-xs font-bold">Vender ($${val.toLocaleString()})</button>
+                `;
+                document.getElementById('entity-inspector').classList.remove('hidden');
+                sound.playCattleMoo();
+                return;
+            }
+
+            // 2. Gate Check
+            const gate = gameState.facilities.gates.find(g => g.r === tile.r && g.c === tile.c) || (hoveredEntity && hoveredEntity.type === 'gate' ? hoveredEntity.data : null);
+            if (gate) {
+                titleEl.innerHTML = `<i class="fa-solid fa-door-open text-yellow-400"></i> ${gate.name}`;
+                contentEl.innerHTML = `
+                    <div><strong>Estado:</strong> <span class="${gate.open ? 'text-green-400' : 'text-red-400'}">${gate.open ? 'Abierto' : 'Cerrado'}</span></div>
+                    <div><strong>Condición:</strong> ${gate.condition}%</div>
+                `;
+                actionsEl.innerHTML = `
+                    <button onclick="toggleGate(gameState.facilities.gates.find(g=>g.id==='${gate.id}'))" class="wood-btn blue-btn px-2.5 py-1 rounded-xl text-xs font-bold">${gate.open ? 'Cerrar' : 'Abrir'}</button>
+                    <button onclick="queueGateRepair(gameState.facilities.gates.find(g=>g.id==='${gate.id}'))" class="wood-btn px-2.5 py-1 rounded-xl text-xs font-bold">Reparar ($1,500)</button>
+                `;
+                document.getElementById('entity-inspector').classList.remove('hidden');
+                sound.playClick();
+                return;
+            }
+
+            // 3. Corral Structures Check
+            for (const [key, corral] of Object.entries(gameState.facilities.corrals)) {
+                if (corral.cells.some(c => c.r === tile.r && c.c === tile.c) || (hoveredEntity && (hoveredEntity.type === 'feeder' || hoveredEntity.type === 'trough') && hoveredEntity.data.corralKey === key)) {
+                    titleEl.innerHTML = `<i class="fa-solid fa-warehouse text-amber-400"></i> ${corral.name}`;
+                    const cowsInCorral = gameState.cattle.filter(a => a.corral === key).length;
+                    contentEl.innerHTML = `
+                        <div><strong>Ocupación:</strong> ${cowsInCorral} / ${corral.capacity} animales</div>
+                        <div><strong>Comedero:</strong> ${corral.feeder.stock} / ${corral.feeder.capacity} kg</div>
+                        <div><strong>Bebedero:</strong> ${corral.trough.stock} / ${corral.trough.capacity} L</div>
+                    `;
+                    actionsEl.innerHTML = `
+                        <button onclick="queueFeedTask('${key}')" class="wood-btn green-btn px-2.5 py-1 rounded-xl text-xs font-bold">Rellenar Comedero</button>
+                        <button onclick="queueWaterTask('${key}')" class="wood-btn blue-btn px-2.5 py-1 rounded-xl text-xs font-bold">Llenar Bebedero</button>
+                    `;
+                    document.getElementById('entity-inspector').classList.remove('hidden');
+                    sound.playClick();
+                    return;
+                }
+            }
+
+            // 4. Parcel Purchase
+            const isOwned = gameState.ownedParcels.has(`${tile.r},${tile.c}`);
+            if (!isOwned && tile.r >= 0 && tile.r < MAP_ROWS && tile.c >= 0 && tile.c < 11) {
+                const cost = Math.round(6500 * (1 + (Math.abs(tile.r - 4) + Math.abs(tile.c - 4)) * 0.08));
+                titleEl.innerHTML = `<i class="fa-solid fa-map-location-dot text-amber-400"></i> Parcela (${tile.r}, ${tile.c})`;
+                contentEl.innerHTML = `
+                    <div><strong>Estado:</strong> Terreno Disponible</div>
+                    <div><strong>Precio:</strong> $${cost.toLocaleString()} MXN</div>
+                `;
+                actionsEl.innerHTML = `<button onclick="buyParcel({r:${tile.r},c:${tile.c}}, ${cost})" class="wood-btn green-btn px-3 py-1 rounded-xl text-xs font-bold">Comprar Terreno</button>`;
+                document.getElementById('entity-inspector').classList.remove('hidden');
+                sound.playClick();
+                return;
+            }
+
+            closeInspector();
+        }
+
+        function closeInspector() { 
+            gameState.selectedEntity = null;
+            document.getElementById('entity-inspector').classList.add('hidden'); 
+        }
+        document.getElementById('close-inspector').addEventListener('click', closeInspector);
+
+        window.vaccinateAnimal = (id) => {
+            const animal = gameState.cattle.find(a => a.id === id);
+            if (animal) {
+                if (gameState.resources.vaccines.stock < 1) {
+                    createFloatingText('Sin vacunas en almacén', window.innerWidth/2, window.innerHeight/2, '#ef4444');
+                    return;
+                }
+                gameState.resources.vaccines.stock--;
+                animal.health = Math.min(100, animal.health + 10);
+                sound.playTaskComplete();
+                closeInspector();
+                createFloatingText(`¡${animal.name} Vacunado/a!`, window.innerWidth/2, window.innerHeight/2, '#4ade80');
+            }
+        };
+
+        window.checkPregnancy = (id) => {
+            const animal = gameState.cattle.find(a => a.id === id);
+            if (animal) {
+                sound.playClick();
+                closeInspector();
+                const msg = animal.repro === 'pregnant' ? `¡Preñez confirmada! Día ${animal.pregDays}/283` : 'Sin signos de gestación';
+                createFloatingText(msg, window.innerWidth/2, window.innerHeight/2, '#38bdf8');
+            }
+        };
+
+        function updateHUD() {
+            if (!gameState || !gameState.ranch) return;
+            const cashEl = document.getElementById('hud-cash');
+            if (cashEl) cashEl.innerText = `$${gameState.ranch.cash.toLocaleString()} MXN`;
+
+            const countEl = document.getElementById('hud-cattle-count');
+            if (countEl) countEl.innerText = gameState.cattle.filter(c => c.active !== false).length;
+
+            const waterEl = document.getElementById('hud-water-stock');
+            if (waterEl) waterEl.innerText = `${gameState.resources.water.stock.toLocaleString()} L`;
+
+            const totalFeed = (gameState.resources.corn?.stock || 0) + (gameState.resources.alfalfa?.stock || 0) + (gameState.resources.straw?.stock || 0);
+            const feedEl = document.getElementById('hud-feed-stock');
+            if (feedEl) feedEl.innerText = `${totalFeed.toLocaleString()} kg`;
+
+            const day = gameState.scenario.day;
+            const hours = Math.floor((gameState.ranch.simMinutes % 1440) / 60);
+            const mins = gameState.ranch.simMinutes % 60;
+            const timeStr = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')} UTC`;
+
+            const clockDay = document.getElementById('clock-day');
+            if (clockDay) clockDay.innerHTML = `<i class="fa-regular fa-calendar-check text-yellow-400 mr-1"></i>Día ${day}`;
+
+            const clockTime = document.getElementById('clock-time');
+            if (clockTime) clockTime.innerHTML = `<i class="fa-regular fa-clock text-yellow-400 mr-1"></i>${timeStr}`;
+
+            const alertBadge = document.getElementById('alert-count-badge');
+            if (alertBadge) alertBadge.innerText = gameState.alerts.length;
+        }
+
+        function createFloatingText(text, x, y, color = '#facc15') {
+            const layer = document.getElementById('floating-layer');
+            if (!layer) return;
+            const el = document.createElement('div');
+            el.className = 'floating-text text-sm font-extrabold';
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.color = color;
+            el.innerText = text;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 1400);
+        }
+
+        function calculateCattleValue(animal) {
+            const pricePerKg = CATTLE_STAGE_PRICES[animal.stage] || 50;
+            const healthFactor = 0.55 + (animal.health / 100) * 0.25 + (animal.condition / 100) * 0.20;
+            return Math.round(animal.weightKg * pricePerKg * healthFactor);
+        }
+
+        function renderActiveGoalBox() {
+            const container = document.getElementById('goal-box-items');
+            if (!container) return;
+            const dayEl = document.getElementById('goal-box-day');
+            if (dayEl) dayEl.innerText = gameState.scenario.day;
+
+            container.innerHTML = gameState.scenario.objectives.map(obj => `
+                <div class="flex items-center justify-between text-[11px] bg-amber-950/60 p-1.5 rounded-lg border border-amber-900/60">
+                    <span class="truncate ${obj.done ? 'line-through text-amber-400/60' : 'text-amber-100'}">${obj.text}</span>
+                    <i class="${obj.done ? 'fa-solid fa-circle-check text-emerald-400' : 'fa-regular fa-circle text-amber-500'} ml-1"></i>
+                </div>
+            `).join('');
+        }
+
+        function applyTaskEffects(task) {
+            if (task.type === 'feed_corral' && task.corral) {
+                const corral = gameState.facilities.corrals[task.corral];
+                if (corral) {
+                    corral.feeder.stock = Math.min(corral.feeder.capacity, corral.feeder.stock + 150);
+                    createFloatingText(`Comedero ${task.corral} rellenado`, window.innerWidth/2, window.innerHeight/2, '#4ade80');
+                }
+            } else if (task.type === 'fill_trough' && task.corral) {
+                const corral = gameState.facilities.corrals[task.corral];
+                if (corral) {
+                    corral.trough.stock = Math.min(corral.trough.capacity, corral.trough.stock + 800);
+                    createFloatingText(`Bebedero ${task.corral} lleno`, window.innerWidth/2, window.innerHeight/2, '#38bdf8');
+                }
+            }
+        }
+
+        function processCattleFeedingAndWatering() {
+            Object.entries(gameState.facilities.corrals).forEach(([key, corral]) => {
+                const cattleInCorral = gameState.cattle.filter(c => c.corral === key && c.active !== false);
+                if (cattleInCorral.length === 0) return;
+
+                const neededFeed = cattleInCorral.length * 2;
+                const feedRatio = corral.feeder.stock >= neededFeed ? 1 : corral.feeder.stock / Math.max(1, neededFeed);
+                corral.feeder.stock = Math.max(0, corral.feeder.stock - neededFeed);
+
+                const neededWater = cattleInCorral.length * 10;
+                const waterRatio = corral.trough.stock >= neededWater ? 1 : corral.trough.stock / Math.max(1, neededWater);
+                corral.trough.stock = Math.max(0, corral.trough.stock - neededWater);
+
+                cattleInCorral.forEach(animal => {
+                    if (feedRatio >= 0.8 && waterRatio >= 0.8) {
+                        animal.hunger = Math.max(0, animal.hunger - 10);
+                        animal.thirst = Math.max(0, animal.thirst - 12);
+                        animal.weightKg += 0.18;
+                        animal.condition = Math.min(100, animal.condition + 0.2);
+                    } else {
+                        animal.hunger = Math.min(100, animal.hunger + Math.round(15 * (1 - feedRatio) + 4));
+                        animal.thirst = Math.min(100, animal.thirst + Math.round(18 * (1 - waterRatio) + 5));
+                        animal.weightKg = Math.max(30, animal.weightKg - (2 - feedRatio - waterRatio) * 0.25);
+                        animal.health = Math.max(0, animal.health - (2 - feedRatio - waterRatio) * 0.8);
+                    }
+                });
+            });
+        }
+
+        function processDailyUpdates() {
+            gameState.cattle.forEach(animal => {
+                if (animal.active === false) return;
+                animal.ageDays++;
+                if (animal.sex === 'F') {
+                    if (animal.ageDays >= 600) animal.stage = 'vaca';
+                    else if (animal.ageDays >= 240) animal.stage = 'vaquilla';
+                    else animal.stage = 'becerra';
+                } else {
+                    if (animal.ageDays >= 600) animal.stage = 'toro';
+                    else if (animal.ageDays >= 240) animal.stage = 'torete';
+                    else animal.stage = 'becerro';
+                }
+
+                if (animal.repro === 'pregnant') {
+                    animal.pregDays++;
+                    if (animal.pregDays >= 283) {
+                        animal.repro = 'open';
+                        animal.pregDays = 0;
+                        const calfId = `LF-${Math.floor(200 + Math.random() * 700)}`;
+                        const isFemale = Math.random() < 0.5;
+                        gameState.cattle.push({
+                            id: calfId,
+                            name: `Cría de ${animal.name}`,
+                            sex: isFemale ? 'F' : 'M',
+                            ageDays: 0,
+                            stage: isFemale ? 'becerra' : 'becerro',
+                            weightKg: isFemale ? 34 : 37,
+                            health: 92,
+                            hunger: 10,
+                            thirst: 10,
+                            stress: 15,
+                            condition: 75,
+                            corral: animal.corral,
+                            repro: 'open',
+                            pregDays: 0,
+                            posR: animal.posR,
+                            posC: animal.posC,
+                            targetR: animal.posR + 0.3,
+                            targetC: animal.posC + 0.3
+                        });
+                        gameState.alerts.unshift({
+                            id: `a-birth-${Date.now()}`,
+                            title: `¡Nacimiento en Corral ${animal.corral}!`,
+                            severity: 'medium',
+                            msg: `${animal.name} ha tenido una cría (${calfId}).`,
+                            route: 'cattle'
+                        });
+                    }
+                }
+            });
+
+            let dailyPayroll = 0;
+            gameState.workers.forEach(w => {
+                dailyPayroll += w.wage;
+                w.energy = Math.min(100, w.energy + 12);
+            });
+            gameState.ranch.cash -= dailyPayroll;
+            gameState.transactions.unshift({
+                id: `tr-wage-${Date.now()}`,
+                desc: 'Pago diario de salarios',
+                amount: -dailyPayroll,
+                category: 'wages',
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            gameState.scenario.objectives.forEach(obj => {
+                if (obj.id === 'so1') obj.current = gameState.scenario.day;
+                if (obj.id === 'so2') obj.current = gameState.ranch.cash;
+                if (obj.id === 'so3') {
+                    const avgHealth = gameState.cattle.reduce((s, c) => s + c.health, 0) / Math.max(1, gameState.cattle.length);
+                    obj.current = Math.round(avgHealth);
+                }
+                obj.done = obj.current >= obj.target;
+            });
+
+            renderActiveGoalBox();
+        }
+
+        window.queueFeedTask = (corralKey) => {
+            gameState.tasks.push({
+                id: `t-${Date.now()}`,
+                title: `Rellenar Comedero ${corralKey}`,
+                type: 'feed_corral',
+                priority: 'high',
+                workerId: 'w1',
+                equipmentId: 'eq1',
+                duration: 90,
+                elapsed: 0,
+                status: 'assigned',
+                corral: corralKey,
+                cost: 0
+            });
+            closeInspector();
+            sound.playBuild();
+            createFloatingText(`Tarea agendada: Comedero ${corralKey}`, window.innerWidth/2, window.innerHeight/2, '#4ade80');
+        };
+
+        window.queueWaterTask = (corralKey) => {
+            gameState.tasks.push({
+                id: `t-${Date.now()}`,
+                title: `Llenar Bebedero ${corralKey}`,
+                type: 'fill_trough',
+                priority: 'high',
+                workerId: 'w2',
+                equipmentId: 'eq2',
+                duration: 60,
+                elapsed: 0,
+                status: 'assigned',
+                corral: corralKey,
+                cost: 0
+            });
+            closeInspector();
+            sound.playBuild();
+            createFloatingText(`Tarea agendada: Bebedero ${corralKey}`, window.innerWidth/2, window.innerHeight/2, '#38bdf8');
+        };
+
+        window.toggleGate = (gate) => {
+            if (gate) {
+                gate.open = !gate.open;
+                closeInspector();
+                sound.playClick();
+                createFloatingText(`${gate.name} ${gate.open ? 'Abierto' : 'Cerrado'}`, window.innerWidth/2, window.innerHeight/2, '#facc15');
+            }
+        };
+
+        window.queueGateRepair = (gate) => {
+            if (gate && gameState.ranch.cash >= 1500) {
+                gameState.ranch.cash -= 1500;
+                gate.condition = Math.min(100, gate.condition + 28);
+                closeInspector();
+                sound.playBuild();
+                createFloatingText(`¡${gate.name} Reparado!`, window.innerWidth/2, window.innerHeight/2, '#4ade80');
+            }
+        };
+
+        window.sellCattle = (id, price) => {
+            const index = gameState.cattle.findIndex(a => a.id === id);
+            if (index !== -1) {
+                const animal = gameState.cattle[index];
+                gameState.ranch.cash += price;
+                animal.active = false;
+                gameState.transactions.unshift({
+                    id: `tr-sale-${Date.now()}`,
+                    desc: `Venta de ${animal.name} (${animal.id})`,
+                    amount: price,
+                    category: 'sales',
+                    date: new Date().toISOString().split('T')[0]
+                });
+                const objSale = gameState.scenario.objectives.find(o => o.id === 'so5');
+                if (objSale) objSale.current++;
+                sound.playCoin();
+                closeInspector();
+                createFloatingText(`+$${price.toLocaleString()} MXN`, window.innerWidth/2, window.innerHeight/2, '#facc15');
+            }
+        };
+
+        window.buyParcel = (tile, cost) => {
+            if (gameState.ranch.cash >= cost) {
+                gameState.ranch.cash -= cost;
+                gameState.ownedParcels.add(`${tile.r},${tile.c}`);
+                const objLand = gameState.scenario.objectives.find(o => o.id === 'so6');
+                if (objLand) objLand.done = true;
+                sound.playCoin();
+                closeInspector();
+                createFloatingText('¡Terreno Adquirido!', window.innerWidth/2, window.innerHeight/2, '#4ade80');
+            } else {
+                createFloatingText('Efectivo insuficiente', window.innerWidth/2, window.innerHeight/2, '#ef4444');
+            }
+        };
+
+        window.executeBuild = (structureType, tile, pos) => {
+            sound.playBuild();
+            isBuildMode = false;
+            document.getElementById('build-tray').classList.add('hidden');
+            createFloatingText('¡Estructura Construida!', pos.x, pos.y, '#4ade80');
+        };
+
+        window.harvestCrop = (type) => {
+            if (type === 'corn') gameState.resources.corn.stock = Math.min(gameState.resources.corn.capacity, gameState.resources.corn.stock + 500);
+            if (type === 'alfalfa') gameState.resources.alfalfa.stock = Math.min(gameState.resources.alfalfa.capacity, gameState.resources.alfalfa.stock + 400);
+            sound.playTaskComplete();
+            createFloatingText(`+Cosecha de ${type === 'corn' ? 'Maíz' : 'Alfalfa'}`, window.innerWidth/2, window.innerHeight/2, '#4ade80');
+        };
+
+        window.sellCropMarket = () => {
+            if (gameState.resources.corn.stock >= 1000) {
+                gameState.resources.corn.stock -= 1000;
+                gameState.ranch.cash += 14800;
+                sound.playCoin();
+                createFloatingText('+$14,800 MXN', window.innerWidth/2, window.innerHeight/2, '#facc15');
+            } else {
+                createFloatingText('Insuficiente maíz en almacén', window.innerWidth/2, window.innerHeight/2, '#ef4444');
+            }
+        };
+
+        function renderTasksModal() {
+            const queued = document.getElementById('tasks-col-queued');
+            const progress = document.getElementById('tasks-col-progress');
+            const completed = document.getElementById('tasks-col-completed');
+            if (!queued || !progress || !completed) return;
+
+            queued.innerHTML = ''; progress.innerHTML = ''; completed.innerHTML = '';
+
+            gameState.tasks.forEach(t => {
+                const card = `
+                    <div class="wood-card p-2 rounded-xl text-xs space-y-1">
+                        <div class="font-bold text-amber-200">${t.title}</div>
+                        <div class="text-[10px] text-amber-400">Duración: ${t.duration} min</div>
+                    </div>
+                `;
+                if (t.status === 'assigned' || t.status === 'queued') queued.innerHTML += card;
+                else if (t.status === 'in_progress') progress.innerHTML += card;
+                else completed.innerHTML += card;
+            });
+        }
+
+        /* Modal Handlers Initialization */
+        document.querySelectorAll('.close-modal').forEach(btn => {
+            btn.onclick = () => document.querySelectorAll('.fixed.inset-0').forEach(m => m.classList.add('hidden'));
+        });
+
+        document.getElementById('nav-tasks').onclick = () => { renderTasksModal(); document.getElementById('modal-tasks').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-cattle').onclick = () => { document.getElementById('modal-cattle').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-resources').onclick = () => { document.getElementById('modal-resources').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-crops').onclick = () => { document.getElementById('modal-crops').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-staff').onclick = () => { document.getElementById('modal-staff').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-finances').onclick = () => { document.getElementById('modal-finances').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('nav-scenario').onclick = () => { document.getElementById('modal-scenario').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('foreman-alerts-btn').onclick = () => { document.getElementById('modal-alerts').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('open-settings-btn').onclick = () => { document.getElementById('modal-settings').classList.remove('hidden'); sound.playClick(); };
+        document.getElementById('toggle-build-mode-btn').onclick = () => { isBuildMode = !isBuildMode; document.getElementById('build-tray').classList.toggle('hidden', !isBuildMode); sound.playClick(); };
+        document.getElementById('cancel-build-btn').onclick = () => { isBuildMode = false; document.getElementById('build-tray').classList.add('hidden'); sound.playClick(); };
+
+        /* Real-Time Simulation Engine & Tick Handlers */
+        let simInterval = null;
+
+        function setSimSpeed(speed) {
+            gameState.ranch.simSpeed = speed;
+            document.querySelectorAll('.speed-btn').forEach(btn => btn.classList.remove('green-btn'));
+
+            if (speed === 0) document.getElementById('speed-pause').classList.add('green-btn');
+            if (speed === 1) document.getElementById('speed-1x').classList.add('green-btn');
+            if (speed === 4) document.getElementById('speed-4x').classList.add('green-btn');
+            if (speed === 12) document.getElementById('speed-12x').classList.add('green-btn');
+
+            if (simInterval) clearInterval(simInterval);
+            if (speed > 0) {
+                const intervalMs = Math.round(1000 / speed);
+                simInterval = setInterval(() => advanceSimulation(10), intervalMs);
+            }
+        }
+
+        function advanceSimulation(minutes) {
+            gameState.ranch.simMinutes += minutes;
+
+            // Process Active Tasks
+            gameState.tasks.forEach(t => {
+                if (t.status === 'assigned') {
+                    t.elapsed += minutes;
+                    if (t.elapsed >= t.duration) {
+                        t.status = 'completed';
+                        sound.playTaskComplete();
+                        applyTaskEffects(t);
+                    }
+                }
+            });
+
+            // 6-Hour Boundary Check
+            if (gameState.ranch.simMinutes % 360 === 0) {
+                processCattleFeedingAndWatering();
+            }
+
+            // 24-Hour Daily Boundary Check
+            if (gameState.ranch.simMinutes % 1440 === 0) {
+                gameState.scenario.day++;
+                processDailyUpdates();
+            }
+
+            updateHUD();
+            if (document.getElementById('modal-tasks').classList.contains('modal-active')) renderTasksModal();
+        }
+
+        /* Interactive Tutorial Steps Definition */
+        const TUTORIAL_STEPS = [
+            {
+                title: 'Paso 1: Bienvenido al Rancho',
+                desc: '¡Hola patrón! Bienvenido a Rancho La Frontera. Puedes arrastrar la pantalla con el ratón para mover la vista y usar la rueda del ratón (o pellizco en móvil) para acercar o alejar la cámara.',
+                badge: 'Paso 1 / 6'
+            },
+            {
+                title: 'Paso 2: Inspección del Ganado',
+                desc: 'Haz clic directo en cualquier vaca o toro (como Canela LF-201) para abrir su panel de inspección. Podrás ver su salud, peso, nivel de hambre y aplicarle vacunas o venderla.',
+                badge: 'Paso 2 / 6'
+            },
+            {
+                title: 'Paso 3: Bebederos y Comederos',
+                desc: 'Haz clic en los comederos o bebederos dentro de los corrales Norte y Sur para agendar tareas de reabastecimiento con tus peones y mantener al ganado bien nutrido.',
+                badge: 'Paso 3 / 6'
+            },
+            {
+                title: 'Paso 4: Cultivos y Mercado',
+                desc: 'Abre la sección "Cultivos" en la barra inferior para cosechar maíz o alfalfa y vender excedentes en el Mercado Ganadero para financiar tu expansión.',
+                badge: 'Paso 4 / 6'
+            },
+            {
+                title: 'Paso 5: Asignación de Personal',
+                desc: 'En el menú "Tareas" y "Personal", puedes revisar el trabajo de Mateo (Capataz) y Sofía (Peón), así como dar mantenimiento al Tractor Valiente y Pickup Frontera.',
+                badge: 'Paso 5 / 6'
+            },
+            {
+                title: 'Paso 6: Expansión y Metas a 30 Días',
+                desc: 'Usa el botón "Construir" para añadir bebederos o comederos, o haz clic en parcelas vecinas para comprarlas. Revisa tus metas en "Metas 30d" para asegurar el éxito.',
+                badge: 'Paso 6 / 6'
+            }
+        ];
+
+        function renderTutorialStep() {
+            const tut = gameState.tutorial;
+            const overlay = document.getElementById('tutorial-overlay');
+            if (!tut.active || tut.completed) {
+                overlay.classList.add('hidden');
+                return;
+            }
+
+            const step = TUTORIAL_STEPS[tut.currentStep];
+            document.getElementById('tut-step-title').innerText = step.title;
+            document.getElementById('tut-step-desc').innerText = step.desc;
+            document.getElementById('tut-step-badge').innerText = step.badge;
+
+            document.getElementById('tut-prev-btn').classList.toggle('hidden', tut.currentStep === 0);
+            document.getElementById('tut-next-btn').innerText = tut.currentStep === TUTORIAL_STEPS.length - 1 ? '¡Listo! Entendido' : 'Siguiente';
+
+            overlay.classList.remove('hidden');
+        }
+
+        function startTutorial() {
+            gameState.tutorial.active = true;
+            gameState.tutorial.currentStep = 0;
+            gameState.tutorial.completed = false;
+            renderTutorialStep();
+            sound.playClick();
+        }
+
+        document.getElementById('start-tutorial-btn').onclick = startTutorial;
+        document.getElementById('restart-tutorial-menu-btn').onclick = () => {
+            document.querySelectorAll('.modal-active').forEach(m => m.classList.remove('modal-active'));
+            startTutorial();
+        };
+
+        document.getElementById('tut-close-btn').onclick = () => {
+            gameState.tutorial.active = false;
+            document.getElementById('tutorial-overlay').classList.add('hidden');
+        };
+
+        document.getElementById('tut-next-btn').onclick = () => {
+            if (gameState.tutorial.currentStep < TUTORIAL_STEPS.length - 1) {
+                gameState.tutorial.currentStep++;
+                renderTutorialStep();
+                sound.playClick();
+            } else {
+                gameState.tutorial.active = false;
+                gameState.tutorial.completed = true;
+                document.getElementById('tutorial-overlay').classList.add('hidden');
+                sound.playTaskComplete();
+                createFloatingText('¡Tutorial Completado!', window.innerWidth / 2, window.innerHeight / 2, '#4ade80');
+            }
+        };
+
+        document.getElementById('tut-prev-btn').onclick = () => {
+            if (gameState.tutorial.currentStep > 0) {
+                gameState.tutorial.currentStep--;
+                renderTutorialStep();
+                sound.playClick();
+            }
+        };
+
+        window.onload = function() {
+            updateHUD();
+            renderActiveGoalBox();
+            setSimSpeed(1);
+            renderScene();
+            setTimeout(startTutorial, 600);
+        };
+    </script>
+</body>
+</html>

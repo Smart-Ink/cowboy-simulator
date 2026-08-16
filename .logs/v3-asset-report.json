@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-04T04:12:04.343Z",
+  "generatedAt": "2026-08-16T04:29:30.381Z",
   "status": "pass-with-fallbacks",
   "canonicalManifest": "cowboy-simulator-v3-assets/docs/V3_ASSET_MANIFEST.json",
   "canonical": {
@@ -58,8 +58,8 @@
   },
   "v31Presentation": {
     "manifest": "public/assets/v3/runtime/v31-presentation-manifest.json",
-    "assets": 75,
-    "uiFallbackSlots": 54,
+    "assets": 79,
+    "uiFallbackSlots": 58,
     "environmentFallbackSlots": 21
   },
   "runtime": {
